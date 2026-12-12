@@ -66,6 +66,8 @@ timezone = "Europe/Dublin"
 post_times = ["12:30", "17:00", "20:30"]
 # Buffer's free plan holds at most 10 waiting posts per channel.
 max_queued = 9
+# Most posts per day on a platform (Buffer allows 2 YouTube posts a day).
+daily_caps = { youtube = 2 }
 # Content Rewards needs each link within 30 minutes of posting.
 submit_within_minutes = 30
 

@@ -121,8 +121,10 @@ class Buffer:
                         "type": "short", "privacy": "public", "madeForKids": False},
             "instagram": {"type": "reel", "shouldShareToFeed": True},
         }
-        ids = []
+        posted_to = clip.setdefault("posted_to", {})
         for platform, channel in channels.items():
+            if platform in posted_to:
+                continue  # already scheduled on an earlier (interrupted) run
             result = self._gql(
                 """mutation($input: CreatePostInput!) { createPost(input: $input) {
                      ... on PostActionSuccess { post { id } }
@@ -138,9 +140,14 @@ class Buffer:
                 }},
             )["createPost"]
             if "message" in result:
-                raise SystemExit(f"Buffer refused the {platform} post: {result['message']}")
-            ids.append(result["post"]["id"])
-        return ids
+                # e.g. Buffer's 2-a-day YouTube cap: keep the other platforms going.
+                clip.setdefault("skipped", {})[platform] = result["message"]
+                print(f"  {platform}: Buffer refused it ({result['message']})")
+                continue
+            posted_to[platform] = result["post"]["id"]
+        if not posted_to:
+            raise SystemExit(f"Buffer refused {clip['id']} on every platform: {clip.get('skipped')}")
+        return list(posted_to.values())
 
     def live(self, post_ids: set[str], channels: dict) -> list[dict]:
         by_channel = {v: k for k, v in channels.items()}
@@ -215,7 +222,9 @@ class Postiz:
             ],
         }
         created = self._check(self.session.post(f"{self.url}/posts", json=body, timeout=60))
-        return [p["postId"] for p in created]
+        by_channel = {v: k for k, v in channels.items()}
+        clip["posted_to"] = {by_channel.get(p["integration"], p["integration"]): p["postId"] for p in created}
+        return list(clip["posted_to"].values())
 
     def live(self, post_ids: set[str], channels: dict) -> list[dict]:
         now = datetime.now(timezone.utc)
@@ -315,20 +324,54 @@ def schedule(project, dry_run: bool = False) -> list[dict]:
               f"(Buffer holds at most {limit}). topup.bat adds them automatically.")
 
     publisher = None if dry_run else client(project)
-    taken = {c["scheduled_for"] for c in clips if c.get("scheduled_for")}
+    taken = {c.get("scheduled_for") or c.get("pending_slot") for c in clips} - {None}
+    # An interrupted run left these half-scheduled: finish them in their own slot.
+    resume = [c for c in ready if c.get("pending_slot")]
+    fresh = [c for c in ready if not c.get("pending_slot")]
+    slots = [datetime.fromisoformat(c["pending_slot"]) for c in resume] + next_slots(
+        project, taken, len(fresh))
     done = []
-    for clip, slot in zip(ready, next_slots(project, taken, len(ready))):
-        caption = with_required_tags(clip.get("caption") or default_caption(clip, project), project)
-        if dry_run:
-            print(f"Would schedule {clip['id']} for {slot:%a %d %b %H:%M} on {', '.join(channels)}")
-            continue
-        clip["posts"] = publisher.publish(clip, caption, slot, channels, project)
-        clip["status"] = "scheduled"
-        clip["scheduled_for"] = slot.isoformat()
-        project.save_clips(clips)
-        done.append(clip)
-        print(f"Scheduled {clip['id']} for {slot:%a %d %b %H:%M}")
+    try:
+        for clip, slot in zip(resume + fresh, slots):
+            caption = with_required_tags(clip.get("caption") or default_caption(clip, project), project)
+            targets = within_daily_caps(project, clips, clip, slot, channels)
+            if dry_run:
+                print(f"Would schedule {clip['id']} for {slot:%a %d %b %H:%M} on {', '.join(targets)}")
+                continue
+            clip["pending_slot"] = slot.isoformat()
+            clip["posts"] = publisher.publish(clip, caption, slot, targets, project)
+            clip["status"] = "scheduled"
+            clip["scheduled_for"] = clip.pop("pending_slot")
+            done.append(clip)
+            print(f"Scheduled {clip['id']} for {slot:%a %d %b %H:%M} on {', '.join(clip['posted_to'])}")
+    finally:
+        if not dry_run:
+            project.save_clips(clips)
     return done
+
+
+def within_daily_caps(project, clips: list, clip: dict, slot: datetime, channels: dict) -> dict:
+    """Leave out platforms that already have their daily maximum on the slot's day.
+
+    Buffer allows at most 2 YouTube posts a day, so by default YouTube gets the
+    first two slots of each day and TikTok/Instagram get every slot."""
+    caps = publisher_settings(project).get("daily_caps", {"youtube": 2})
+    day = slot.date()
+    targets = {}
+    for platform, channel in channels.items():
+        cap = caps.get(platform)
+        if platform in clip.get("posted_to", {}) or cap is None:
+            targets[platform] = channel
+            continue
+        used = sum(
+            1 for c in clips
+            if c is not clip and platform in c.get("posted_to", {})
+            and (c.get("scheduled_for") or c.get("pending_slot"))
+            and datetime.fromisoformat(c.get("scheduled_for") or c["pending_slot"]).date() == day
+        )
+        if used < int(cap):
+            targets[platform] = channel
+    return targets
 
 
 def export(project) -> list[dict]:
