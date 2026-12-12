@@ -50,21 +50,37 @@ class Buffer:
             raise SystemExit("Buffer said: " + "; ".join(e.get("message", "") for e in data["errors"]))
         return data["data"]
 
+    def organizations(self) -> list[dict]:
+        return self._gql("query { account { organizations { id name } } }")["account"]["organizations"]
+
+    def _channels_in(self, org: str) -> list[dict]:
+        found = self._gql(
+            "query($org: OrganizationId!) { channels(input: { organizationId: $org }) { id service name } }",
+            {"org": org},
+        )["channels"]
+        return [{"id": c["id"], "platform": c["service"], "name": c.get("name") or "", "org": org}
+                for c in found]
+
     @property
     def org(self) -> str:
+        """The organization holding your channels (Buffer accounts can have several)."""
         if not self._org:
-            orgs = self._gql("query { account { organizations { id name } } }")["account"]["organizations"]
+            orgs = self.organizations()
             if not orgs:
                 raise SystemExit("Your Buffer account has no organization.")
-            self._org = orgs[0]["id"]
+            self._org = next((o["id"] for o in orgs if self._channels_in(o["id"])), orgs[0]["id"])
         return self._org
 
     def channels(self) -> list[dict]:
-        found = self._gql(
-            "query($org: OrganizationId!) { channels(input: { organizationId: $org }) { id service name } }",
-            {"org": self.org},
-        )["channels"]
-        return [{"id": c["id"], "platform": c["service"], "name": c.get("name") or ""} for c in found]
+        found = []
+        for o in self.organizations():
+            found += self._channels_in(o["id"])
+        if not found:
+            names = ", ".join(o["name"] for o in self.organizations()) or "none"
+            print(f"Buffer answered, but found no channels (organizations: {names}). "
+                  "Check the accounts show as connected at publish.buffer.com, "
+                  "and that the API key was made while signed in to that Buffer account.")
+        return found
 
     def upload(self, path: Path) -> str:
         meta = ",".join(

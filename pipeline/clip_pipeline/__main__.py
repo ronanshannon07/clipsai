@@ -73,6 +73,8 @@ def main():
     elif args.command == "review":
         review.serve(project)
     elif args.command == "channels":
+        service = post.publisher_settings(project).get("service", "buffer")
+        print(f"Asking {service} for your channels ...")
         for c in post.client(project).channels():
             print(f"{c['platform']:<22} {c['name']:<30} id = {c['id']}")
     elif args.command == "schedule":
