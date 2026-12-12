@@ -1,0 +1,4 @@
+work/
+config.toml
+config-*.toml
+__pycache__/

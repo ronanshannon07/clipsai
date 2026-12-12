@@ -1,0 +1,88 @@
+"""Word-by-word captions, burned into the clip as an .ass subtitle file."""
+import subprocess
+import tempfile
+from functools import lru_cache
+from pathlib import Path
+
+WIDTH, HEIGHT = 1080, 1920
+
+HEADER = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {WIDTH}
+PlayResY: {HEIGHT}
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Caption,Arial Black,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,7,3,5,60,60,0,1
+Style: Hook,Arial Black,72,&H00000000,&H00FFFFFF,&H00FFFFFF,&H00FFFFFF,-1,0,0,0,100,100,0,0,3,18,0,8,80,80,140,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+
+HIGHLIGHT = r"{\c&H00FFFF&}"  # yellow, ASS colours are BGR
+PLAIN = r"{\c&HFFFFFF&}"
+
+
+@lru_cache(maxsize=1)
+def _model(size: str):
+    from faster_whisper import WhisperModel
+
+    return WhisperModel(size, device="auto", compute_type="default")
+
+
+def transcribe_words(video: Path, start: float, end: float, size: str) -> list[dict]:
+    """Words spoken in [start, end], with times relative to the clip start."""
+    with tempfile.TemporaryDirectory() as tmp:
+        audio = Path(tmp) / "clip.wav"
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-to", str(end),
+             "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", str(audio)],
+            check=True,
+        )
+        segments, _ = _model(size).transcribe(
+            str(audio), word_timestamps=True, vad_filter=True
+        )
+        words = []
+        for segment in segments:
+            for w in segment.words or []:
+                text = w.word.strip()
+                if text:
+                    words.append({"text": text, "start": round(w.start, 2), "end": round(w.end, 2)})
+    return words
+
+
+def _time(seconds: float) -> str:
+    seconds = max(0.0, seconds)
+    h, rem = divmod(seconds, 3600)
+    m, s = divmod(rem, 60)
+    return f"{int(h)}:{int(m):02d}:{s:05.2f}"
+
+
+def _escape(text: str) -> str:
+    return text.replace("\\", "").replace("{", "(").replace("}", ")").replace("\n", " ")
+
+
+def build_ass(words: list[dict], hook: str, caption_y: int, settings: dict, duration: float) -> str:
+    lines = [HEADER]
+    hook = _escape(hook.strip()).upper()
+    if hook:
+        hook_end = float(settings.get("hook_seconds", 3.5))
+        lines.append(f"Dialogue: 1,{_time(0)},{_time(hook_end)},Hook,,0,0,0,,{hook}")
+
+    per_line = max(1, int(settings.get("words_per_line", 3)))
+    for i in range(0, len(words), per_line):
+        group = words[i:i + per_line]
+        group_end = words[i + per_line]["start"] if i + per_line < len(words) else group[-1]["end"] + 0.3
+        for j, word in enumerate(group):
+            show_until = group[j + 1]["start"] if j + 1 < len(group) else group_end
+            text = " ".join(
+                (HIGHLIGHT if k == j else PLAIN) + _escape(w["text"]).upper()
+                for k, w in enumerate(group)
+            )
+            lines.append(
+                f"Dialogue: 0,{_time(word['start'])},{_time(min(show_until, duration))},"
+                f"Caption,,0,0,0,,{{\\pos({WIDTH // 2},{caption_y})}}{text}"
+            )
+    return "\n".join(lines) + "\n"

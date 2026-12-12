@@ -1,0 +1,66 @@
+# Clip pipeline settings. Copy this file to config.toml and edit it.
+# Lines starting with # are notes and are ignored.
+
+[campaign]
+# Which streamer and campaign the clips are for.
+streamer = "Jynxzi"
+name = "Jynxzi Fortnite Chapter 8 stream (Dec 11)"
+# Tags the campaign requires. #ad is always added.
+required_tags = ["#jynxzi"]
+# Extra tags that help the clip reach the right viewers.
+niche_tags = ["#fortnite", "#gaming", "#fyp"]
+
+[source]
+# Use ONE of these. The campaign's own footage folder is preferred.
+# A folder of video files you downloaded from the campaign page:
+footage_folder = ""
+# Or a Twitch VOD link, e.g. "https://www.twitch.tv/videos/1234567890":
+vod_url = ""
+# Optional: only look at part of the stream, in seconds from the start.
+start_at = 0
+end_at = 0          # 0 means "to the end"
+
+[find]
+# How many candidate clips to make for you to review.
+max_clips = 15
+min_length = 20     # seconds
+max_length = 45     # seconds
+# Seconds of build-up before the loudest moment.
+lead_in = 18
+# Seconds after the loudest moment.
+follow_through = 8
+# Also use ClipsAI to find talking segments (slow without a GPU).
+use_clipsai = false
+
+[layout]
+# "split": streamer's webcam on top, gameplay underneath (best for gaming).
+# "blur":  whole stream in the middle, blurred copy behind it.
+style = "blur"
+# For "split": where the webcam sits in the stream, as fractions of the
+# frame (0 to 1). Run `python -m clip_pipeline frame` to get a grid image
+# that helps you read these numbers off.
+facecam = { x = 0.0, y = 0.0, w = 0.25, h = 0.30 }
+# Part of the stream used as the gameplay area in "split".
+gameplay = { x = 0.2, y = 0.0, w = 0.6, h = 1.0 }
+
+[captions]
+enabled = true
+# Whisper model size: "tiny", "base", "small", "medium". Bigger = better, slower.
+model = "small"
+words_per_line = 3
+# The hook text shown at the top for the first seconds.
+hook_seconds = 3.5
+
+[postiz]
+# Postiz Cloud address. Your API key goes in the POSTIZ_API_KEY setting,
+# never in this file (see SETUP.md).
+url = "https://api.postiz.com/public/v1"
+# Channel IDs from `python -m clip_pipeline channels`. Leave empty to skip.
+tiktok = ""
+youtube = ""
+instagram = ""
+timezone = "Europe/Dublin"
+# Times of day to post approved clips, one clip per slot.
+post_times = ["12:30", "17:00", "20:30"]
+# Content Rewards needs each link within 30 minutes of posting.
+submit_within_minutes = 30

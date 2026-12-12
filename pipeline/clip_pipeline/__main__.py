@@ -1,0 +1,94 @@
+"""Run with: python -m clip_pipeline <command>
+
+  make       download the stream, find moments, render clips with captions
+  frame      save a still with a grid, to set the facecam position
+  review     open the review page to approve or reject clips
+  channels   list your Postiz channels and their IDs
+  schedule   schedule approved clips in Postiz (add --dry-run to preview)
+  links      show live links to submit to Content Rewards (add --watch)
+"""
+import argparse
+import time
+
+from . import config, fetch, moments, post, render, review
+
+DEFAULT_HOOKS = [
+    "{streamer} couldn't believe this",
+    "{streamer} actually lost it here",
+    "Wait for it...",
+    "{streamer} went CRAZY",
+    "Nobody expected this",
+    "This is why we watch {streamer}",
+]
+
+
+def make(project):
+    from . import captions
+
+    clips = project.load_clips()
+    known = {(c["source"], c["start"]) for c in clips}
+    hooks = project.section("captions").get("hooks") or DEFAULT_HOOKS
+    streamer = project.section("campaign")["streamer"]
+    cap = project.section("captions")
+
+    for video in fetch.fetch(project):
+        print(f"Finding moments in {video.name} ...")
+        found = moments.find_moments(video, project)
+        print(f"  {len(found)} moments")
+        for m in found:
+            if (m["source"], m["start"]) in known:
+                continue
+            clip = {**m, "id": f"clip{len(clips) + 1:03d}", "status": "pending"}
+            clip["hook"] = hooks[len(clips) % len(hooks)].format(streamer=streamer)
+            if cap.get("enabled", True):
+                clip["words"] = captions.transcribe_words(
+                    video, clip["start"], clip["end"], cap.get("model", "small"))
+            clip["caption"] = post.default_caption(clip, project)
+            print(f"  rendering {clip['id']} ({clip['end'] - clip['start']:.0f}s)")
+            render.render(clip, project)
+            clips.append(clip)
+            project.save_clips(clips)
+    print(f"Done. {len(clips)} clips in {project.clips_dir}. Next: review")
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="clip_pipeline", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=["make", "frame", "review", "channels", "schedule", "links"])
+    parser.add_argument("--config", default="config.toml")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--watch", action="store_true")
+    parser.add_argument("--at", type=float, default=600, help="seconds into the stream, for `frame`")
+    args = parser.parse_args()
+    project = config.load(args.config)
+
+    if args.command == "make":
+        make(project)
+    elif args.command == "frame":
+        video = fetch.fetch(project)[0]
+        out = render.grid_frame(video, args.at, project.work / "frame.png")
+        print(f"Saved {out}. Read the webcam's left edge (x), top (y), width (w) and height (h) off the grid.")
+    elif args.command == "review":
+        review.serve(project)
+    elif args.command == "channels":
+        for i in post.Postiz(project.section("postiz")).integrations():
+            state = " (disabled)" if i.get("disabled") else ""
+            print(f"{i['identifier']:<22} {i['name']:<30} id = {i['id']}{state}")
+    elif args.command == "schedule":
+        post.schedule(project, dry_run=args.dry_run)
+    elif args.command == "links":
+        seen = set()
+        while True:
+            for row in post.live_links(project):
+                if args.watch and row["url"] in seen:
+                    continue
+                seen.add(row["url"])
+                note = f"{row['minutes_left']} min left" if row["minutes_left"] > 0 else "window passed"
+                print(f"\a{row['platform']:<12} {row['url']}  ({note})")
+            if not args.watch:
+                break
+            time.sleep(120)
+
+
+if __name__ == "__main__":
+    main()
