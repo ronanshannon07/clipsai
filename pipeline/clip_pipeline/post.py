@@ -37,8 +37,10 @@ class Buffer:
 
     def __init__(self, settings: dict):
         self.session = requests.Session()
+        # Each Buffer account has its own key, so a campaign can name its own setting.
+        key_name = settings.get("api_key_setting", "BUFFER_API_KEY")
         self.session.headers["Authorization"] = "Bearer " + _api_key(
-            "BUFFER_API_KEY", "publish.buffer.com/settings/api")
+            key_name, "publish.buffer.com/settings/api")
         self._org = settings.get("organization_id", "").strip()
 
     def _gql(self, query: str, variables: dict | None = None) -> dict:
