@@ -54,16 +54,31 @@ words_per_line = 3
 # The hook text shown at the top for the first seconds.
 hook_seconds = 3.5
 
-[postiz]
-# Postiz Cloud address. Your API key goes in the POSTIZ_API_KEY setting,
-# never in this file (see SETUP.md).
-url = "https://api.postiz.com/public/v1"
-# Channel IDs from `python -m clip_pipeline channels`. Leave empty to skip.
-tiktok = ""
-youtube = ""
-instagram = ""
+[publisher]
+# How clips get posted:
+#   "buffer" - free: Buffer's free plan (3 channels, 10 queued posts each).
+#   "postiz" - Postiz Cloud ($29/month), if you outgrow Buffer.
+#   "manual" - no account: `schedule` puts each clip and its caption in a
+#              folder for you to upload yourself.
+service = "buffer"
 timezone = "Europe/Dublin"
 # Times of day to post approved clips, one clip per slot.
 post_times = ["12:30", "17:00", "20:30"]
+# Buffer's free plan holds at most 10 waiting posts per channel.
+max_queued = 9
 # Content Rewards needs each link within 30 minutes of posting.
 submit_within_minutes = 30
+
+[buffer]
+# Your key goes in the BUFFER_API_KEY setting, never in this file (see SETUP.md).
+# Channel IDs from `python -m clip_pipeline channels`.
+tiktok = ""
+youtube = ""
+instagram = ""
+
+[postiz]
+# Only used when service = "postiz". Key goes in POSTIZ_API_KEY.
+url = "https://api.postiz.com/public/v1"
+tiktok = ""
+youtube = ""
+instagram = ""

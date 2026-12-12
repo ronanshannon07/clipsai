@@ -3,8 +3,9 @@
   make       download the stream, find moments, render clips with captions
   frame      save a still with a grid, to set the facecam position
   review     open the review page to approve or reject clips
-  channels   list your Postiz channels and their IDs
-  schedule   schedule approved clips in Postiz (add --dry-run to preview)
+  channels   list your Buffer/Postiz channels and their IDs
+  schedule   schedule approved clips (add --dry-run to preview);
+             with service = "manual" it exports them for hand upload
   links      show live links to submit to Content Rewards (add --watch)
 """
 import argparse
@@ -72,9 +73,8 @@ def main():
     elif args.command == "review":
         review.serve(project)
     elif args.command == "channels":
-        for i in post.Postiz(project.section("postiz")).integrations():
-            state = " (disabled)" if i.get("disabled") else ""
-            print(f"{i['identifier']:<22} {i['name']:<30} id = {i['id']}{state}")
+        for c in post.client(project).channels():
+            print(f"{c['platform']:<22} {c['name']:<30} id = {c['id']}")
     elif args.command == "schedule":
         post.schedule(project, dry_run=args.dry_run)
     elif args.command == "links":

@@ -2,11 +2,11 @@
 
 This turns a streamer's stream into short vertical clips with captions, lets
 you approve each one, then schedules them on TikTok, YouTube Shorts and
-Instagram Reels through Postiz. You stay in charge: nothing is posted until
+Instagram Reels through Buffer (free). You stay in charge: nothing is posted until
 you press **Approve**.
 
 ```
-stream  ->  find hype moments  ->  vertical clip + captions  ->  you approve  ->  Postiz posts  ->  you submit links
+stream  ->  find hype moments  ->  vertical clip + captions  ->  you approve  ->  Buffer posts  ->  you submit links
 ```
 
 First campaign: **Jynxzi, Fortnite Chapter 8 stream (Dec 11)** on Content
@@ -25,7 +25,7 @@ can't be automated.
 - [ ] **TikTok** account.
 - [ ] **YouTube** channel (a Google account, then "Create a channel").
 - [ ] **Instagram** account, then switch it to a **Professional > Creator**
-      account (Settings > Account type). Postiz can only post to
+      account (Settings > Account type). Buffer can only post to
       professional accounts.
 - [ ] For the first 2-3 days, use each app normally for 10 minutes a day:
       watch and like Fortnite videos. New accounts that only post tend to
@@ -37,17 +37,22 @@ can't be automated.
 - [ ] Read its rules. If it gives you a footage folder or required tags,
       note them; you'll paste them into the settings below.
 
-### 3. Postiz Cloud ($29 a month, 7-day trial)
+### 3. Buffer (free)
 
-Postiz is what actually posts the videos. Its Cloud version is already
-approved by TikTok and YouTube, so posts are public straight away.
-The **Standard** plan ($29/month, 5 channels, public API included) is
-enough.
+Buffer is what actually posts the videos. Its free plan covers exactly
+three accounts, holds up to 10 waiting posts per account, and lets the
+pipeline post for you.
 
-- [ ] Sign up at postiz.com.
-- [ ] Press **Add Channel** and connect TikTok, YouTube and Instagram.
-- [ ] Go to **Settings > Public API** and copy your **API key**. Treat it
-      like a password: don't paste it into chats or files you share.
+- [ ] Sign up at buffer.com (free plan, no card needed).
+- [ ] Press **Connect channels** and connect TikTok, YouTube and Instagram.
+- [ ] Open **publish.buffer.com/settings/api** and create an **API key**.
+      Treat it like a password: don't paste it into chats or files you share.
+
+If you'd rather not use any service at all, set `service = "manual"` in the
+settings. Then `schedule` puts each approved clip and its caption in a
+folder, and you upload them yourself in the TikTok, YouTube and Instagram
+apps. Postiz Cloud ($29/month) is also built in for later, if you outgrow
+Buffer's three accounts.
 
 ---
 
@@ -71,10 +76,10 @@ for Windows.
    cd $HOME\Documents\clips
    python -m pip install -r requirements.txt
    ```
-5. **Save your Postiz key** so the pipeline can use it (replace the text in
+5. **Save your Buffer key** so the pipeline can use it (replace the text in
    quotes with your key):
    ```
-   setx POSTIZ_API_KEY "paste-your-key-here"
+   setx BUFFER_API_KEY "paste-your-key-here"
    ```
    Close PowerShell and open it again.
 6. **Settings file**: copy `config.example.toml` and name the copy
@@ -92,7 +97,7 @@ for Windows.
    python -m clip_pipeline channels
    ```
    It prints an `id` for each account. Paste them into `tiktok`, `youtube`
-   and `instagram` under `[postiz]` in `config.toml`.
+   and `instagram` under `[buffer]` in `config.toml`.
 
 A computer with an NVIDIA graphics card makes captions much faster, but it
 works without one.
@@ -135,7 +140,9 @@ python -m clip_pipeline schedule
 The first line shows what would happen; the second does it. Each approved
 clip goes to all three platforms at the next free time slot (12:30, 17:00 and
 20:30 Irish time by default; change `post_times` in the settings). `#ad` and
-the campaign tags are always added.
+the campaign tags are always added. Because Buffer's free plan holds 10
+waiting posts per account, it schedules up to 9 at a time (3 days at 3 a
+day); run it again later for the rest.
 
 ### Submit links to Content Rewards (within 30 minutes!)
 Content Rewards only pays if you submit each post's link within 30 minutes
@@ -163,7 +170,7 @@ the campaign's submit form.
 JasonTheWeen (02:01:33 to 04:05:12) and Silky (00:25:30 to 02:23:50), with
 `#fortnite` on every caption. Copy it to `config-core.toml`, put each
 streamer's footage in its own folder and fill in the three
-`footage_folder` lines, copy your three channel IDs into `[postiz]`, then add
+`footage_folder` lines, copy your three channel IDs into `[buffer]`, then add
 `--config config-core.toml` to every command, for example:
 ```
 python -m clip_pipeline make --config config-core.toml

@@ -50,7 +50,7 @@ async function load(){
     d.querySelector('.save').onclick=()=>send(null);
     d.querySelector('.ok').onclick=()=>send('approved');
     d.querySelector('.no').onclick=()=>send('rejected');
-    if (c.status==='scheduled') d.querySelectorAll('button').forEach(b=>b.disabled=true);
+    if (c.status==='scheduled'||c.status==='exported') d.querySelectorAll('button').forEach(b=>b.disabled=true);
     grid.appendChild(d);
   }
 }
@@ -129,7 +129,7 @@ def serve(project, port: int = 8765, open_browser: bool = True):
             with lock:
                 clips = project.load_clips()
                 clip = next((c for c in clips if c["id"] == clip_id), None)
-                if not clip or clip.get("status") == "scheduled":
+                if not clip or clip.get("status") in ("scheduled", "exported"):
                     return self._json({"error": "cannot change this clip"}, 400)
                 old_default = post.default_caption(clip, project)
                 hook = (data.get("hook") or "").strip()
