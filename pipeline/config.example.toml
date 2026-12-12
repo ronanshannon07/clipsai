@@ -8,10 +8,10 @@ streamer = "Jynxzi"
 key = "jynxzi"
 name = "Jynxzi Fortnite Chapter 8 stream (Dec 11)"
 # Tags the campaign requires. #ad is always added.
-# Campaign rule: every caption needs #Fortnite #Jynxzi.
-required_tags = ["#Fortnite", "#Jynxzi"]
+# Campaign rule: every caption needs #PostMalone #Jynxzi.
+required_tags = ["#PostMalone", "#Jynxzi"]
 # Extra tags that help the clip reach the right viewers.
-niche_tags = ["#gaming", "#fyp"]
+niche_tags = ["#Fortnite", "#gaming", "#fyp"]
 
 [source]
 # Use ONE of these. The campaign's own footage (the link under "Reference
@@ -19,11 +19,12 @@ niche_tags = ["#gaming", "#fyp"]
 footage_folder = ""
 # Or a Twitch VOD link, e.g. "https://www.twitch.tv/videos/1234567890":
 vod_url = ""
-# Campaign rule: only 02:42:00 to 04:50:00 of the Dec 11 stream may be used.
+# Campaign rule: only 02:42:00 to 03:56:40 of the Dec 11 stream may be used
+# (footage window 02:42:00-04:50:00, cut off at 8pm ET).
 # Clips are only taken from inside this window. If the footage you downloaded
 # is ALREADY cut to just this part, set both to 0 instead.
 start_at = "02:42:00"
-end_at = "04:50:00"     # 0 means "to the end"
+end_at = "03:56:40"     # 8pm ET cutoff (VOD started 4:03pm ET); 0 = to the end
 
 [find]
 # How many candidate clips to make for you to review.
@@ -55,6 +56,9 @@ model = "small"
 words_per_line = 3
 # The hook text shown at the top for the first seconds.
 hook_seconds = 3.5
+# Clips where these words are spoken are skipped (slurs and strong swearing
+# by default). Add more here, e.g. extra_blocked_words = ["word", "start*"].
+extra_blocked_words = []
 
 [publisher]
 # How clips get posted:
@@ -65,7 +69,7 @@ hook_seconds = 3.5
 service = "buffer"
 timezone = "Europe/Dublin"
 # Times of day to post approved clips, one clip per slot.
-post_times = ["12:30", "17:00", "20:30"]
+post_times = ["11:00", "14:00", "17:00", "20:00", "23:00"]
 # Buffer's free plan holds at most 10 waiting posts per channel.
 max_queued = 9
 # Most posts per day on a platform (Buffer allows 2 YouTube posts a day).

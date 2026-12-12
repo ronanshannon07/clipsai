@@ -82,7 +82,7 @@ def serve(project, port: int = 8765, open_browser: bool = True):
                 self.end_headers()
                 self.wfile.write(body)
             elif self.path == "/api/clips":
-                self._json(project.load_clips())
+                self._json([c for c in project.load_clips() if c.get("file")])
             elif self.path.startswith("/video/"):
                 clip_id = self.path.split("/")[2].split("?")[0]
                 clip = next((c for c in project.load_clips() if c["id"] == clip_id), None)

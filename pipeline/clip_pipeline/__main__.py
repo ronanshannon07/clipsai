@@ -49,6 +49,14 @@ def make(project):
             if cap.get("enabled", True):
                 clip["words"] = captions.transcribe_words(
                     video, clip["start"], clip["end"], cap.get("model", "small"))
+                hits = captions.blocked_words(clip["words"], cap)
+                if hits:
+                    # Keep the record so the same moment isn't picked again.
+                    clip.update(status="rejected", reason="blocked words: " + ", ".join(sorted(set(hits))))
+                    print(f"  skipping {clip['id']}: {clip['reason']}")
+                    clips.append(clip)
+                    project.save_clips(clips)
+                    continue
             clip["caption"] = post.default_caption(clip, project)
             print(f"  rendering {clip['id']} ({clip['end'] - clip['start']:.0f}s)")
             render.render(clip, project)

@@ -24,6 +24,27 @@ HIGHLIGHT = r"{\c&H00FFFF&}"  # yellow, ASS colours are BGR
 PLAIN = r"{\c&HFFFFFF&}"
 
 
+# Words that get a clip thrown out: slurs always, strong profanity by default.
+# Platforms suppress clips with these and campaigns reject them.
+# "word*" matches anything starting with it; plain entries match the whole word.
+BLOCKED_WORDS = ["nigg*", "faggot*", "fag", "fags", "retard*", "tranny", "trannies",
+                 "chink", "chinks", "spic", "spics", "kike", "kikes", "fuck*", "shit*",
+                 "cunt*", "bitch*", "whore*", "slut*"]
+
+
+def blocked_words(words: list[dict], settings: dict) -> list[str]:
+    """Spoken words in the clip that are on the blocked list."""
+    patterns = [p.lower() for p in settings.get("blocked_words", BLOCKED_WORDS)]
+    patterns += [p.lower() for p in settings.get("extra_blocked_words", [])]
+    hits = []
+    for w in words:
+        word = "".join(ch for ch in w["text"].lower() if ch.isalpha())
+        if word and any(word.startswith(p[:-1]) if p.endswith("*") else word == p
+                        for p in patterns):
+            hits.append(word)
+    return hits
+
+
 @lru_cache(maxsize=1)
 def _model(size: str):
     from faster_whisper import WhisperModel
