@@ -1,6 +1,5 @@
 """Word-by-word captions, burned into the clip as an .ass subtitle file."""
 import subprocess
-import tempfile
 from functools import lru_cache
 from pathlib import Path
 
@@ -34,22 +33,25 @@ def _model(size: str):
 
 def transcribe_words(video: Path, start: float, end: float, size: str) -> list[dict]:
     """Words spoken in [start, end], with times relative to the clip start."""
-    with tempfile.TemporaryDirectory() as tmp:
-        audio = Path(tmp) / "clip.wav"
-        subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-to", str(end),
-             "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", str(audio)],
-            check=True,
-        )
-        segments, _ = _model(size).transcribe(
-            str(audio), word_timestamps=True, vad_filter=True
-        )
-        words = []
-        for segment in segments:
-            for w in segment.words or []:
-                text = w.word.strip()
-                if text:
-                    words.append({"text": text, "start": round(w.start, 2), "end": round(w.end, 2)})
+    import numpy as np
+
+    # Decode with ffmpeg straight to 16 kHz mono float samples. faster-whisper's
+    # own decoder (PyAV) breaks with newer PyAV releases, so it is not used.
+    pcm = subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-ss", str(start), "-to", str(end),
+         "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+        check=True, capture_output=True,
+    ).stdout
+    audio = np.frombuffer(pcm, np.float32).copy()
+    if audio.size == 0:
+        return []
+    segments, _ = _model(size).transcribe(audio, word_timestamps=True, vad_filter=True)
+    words = []
+    for segment in segments:
+        for w in segment.words or []:
+            text = w.word.strip()
+            if text:
+                words.append({"text": text, "start": round(w.start, 2), "end": round(w.end, 2)})
     return words
 
 
