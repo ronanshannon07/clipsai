@@ -69,11 +69,14 @@ for Windows.
    winget install Gyan.FFmpeg
    ```
    Close PowerShell and open it again afterwards.
-3. **Get the pipeline**: download `clip-pipeline.zip`, unzip it, and put the `pipeline` folder
-   somewhere easy, renamed to `Documents\clips`.
-4. **Install its parts**: in PowerShell, go into the folder and install:
+3. **Get the pipeline**: download `clip-pipeline.zip` to your Downloads
+   folder, then in PowerShell run:
    ```
-   cd $HOME\Documents\clips
+   Expand-Archive "$HOME\Downloads\clip-pipeline.zip" "$HOME"
+   ```
+4. **Install its parts**: go into the folder and install:
+   ```
+   cd $HOME\pipeline
    python -m pip install -r requirements.txt
    ```
 5. **Save your Buffer key** so the pipeline can use it (replace the text in
