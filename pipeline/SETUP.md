@@ -64,8 +64,8 @@ for Windows.
    winget install Gyan.FFmpeg
    ```
    Close PowerShell and open it again afterwards.
-3. **Get the pipeline**: download the `pipeline` folder (I'll send the link)
-   and put it somewhere easy, like `Documents\clips`.
+3. **Get the pipeline**: download `clip-pipeline.zip`, unzip it, and put the `pipeline` folder
+   somewhere easy, renamed to `Documents\clips`.
 4. **Install its parts**: in PowerShell, go into the folder and install:
    ```
    cd $HOME\Documents\clips
