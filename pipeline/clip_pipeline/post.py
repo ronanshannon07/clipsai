@@ -154,12 +154,13 @@ class Buffer:
         # Values written inline (JSON strings are valid GraphQL strings), so the
         # query doesn't depend on the names of Buffer's ID types.
         edges = self._gql(
-            "query { posts(first: 50, input: { organizationId: %s, filter: { status: [sent], "
-            "channelIds: [%s] } }) { edges { node { id dueAt channelId externalLink } } } }"
+            "query { posts(first: 100, input: { organizationId: %s, filter: { status: [sent], "
+            "channelIds: [%s] } }) { edges { node { id status dueAt channelId externalLink } } } }"
             % (json.dumps(self.org), ", ".join(json.dumps(c) for c in channels.values()))
         )["posts"]["edges"]
         return [
-            {"platform": by_channel.get(n["channelId"], "?"), "url": n["externalLink"],
+            {"post_id": n["id"], "platform": by_channel.get(n["channelId"], "?"),
+             "status": n.get("status", "sent"), "url": n["externalLink"],
              "published": _parse_time(n["dueAt"])}
             for n in (e["node"] for e in edges)
             if n["id"] in post_ids and n.get("externalLink")
@@ -232,7 +233,8 @@ class Postiz:
                   "endDate": (now + timedelta(hours=1)).isoformat()}
         posts = self._check(self.session.get(f"{self.url}/posts", params=params, timeout=30))["posts"]
         return [
-            {"platform": p["integration"]["providerIdentifier"], "url": p["releaseURL"],
+            {"post_id": p["id"], "platform": p["integration"]["providerIdentifier"],
+             "status": p.get("state", "PUBLISHED").lower(), "url": p["releaseURL"],
              "published": _parse_time(p["publishDate"])}
             for p in posts if p["id"] in post_ids and p.get("releaseURL")
         ]
@@ -401,14 +403,45 @@ def export(project) -> list[dict]:
     return done
 
 
-def live_links(project) -> list[dict]:
+def campaign_key(project) -> str:
+    """Short campaign name, e.g. "jynxzi" or "core"."""
+    return project.section("campaign").get("key") or project.slug.split("-")[0]
+
+
+def _post_ids(clip: dict) -> list[str]:
+    return list(clip.get("posted_to", {}).values()) or clip.get("posts", [])
+
+
+def live_links(project, since: timedelta | None = None, unsubmitted_only: bool = False) -> list[dict]:
     """Posts that went live recently, with minutes left to submit them."""
     window = int(publisher_settings(project).get("submit_within_minutes", 30))
-    ours = {pid for c in project.load_clips() for pid in c.get("posts", [])}
-    if not ours:
+    clips = project.load_clips()
+    clip_of = {pid: c for c in clips for pid in _post_ids(c)}
+    if not clip_of:
         return []
     now = datetime.now(timezone.utc)
-    rows = client(project).live(ours, channel_ids(project))
-    for row in rows:
-        row["minutes_left"] = round(window - (now - row.pop("published")).total_seconds() / 60)
+    rows = []
+    for row in client(project).live(set(clip_of), channel_ids(project)):
+        clip = clip_of[row["post_id"]]
+        published = row.pop("published")
+        if since and now - published > since:
+            continue
+        if unsubmitted_only and row["post_id"] in clip.get("submitted", []):
+            continue
+        row["clip"] = clip["id"]
+        row["campaign"] = campaign_key(project)
+        row["minutes_left"] = round(window - (now - published).total_seconds() / 60)
+        rows.append(row)
     return sorted(rows, key=lambda r: r["minutes_left"], reverse=True)
+
+
+def mark_submitted(project, post_id: str) -> bool:
+    """Remember a link was submitted to Content Rewards, so it is never sent twice."""
+    clips = project.load_clips()
+    for clip in clips:
+        if post_id in _post_ids(clip):
+            if post_id not in clip.setdefault("submitted", []):
+                clip["submitted"].append(post_id)
+                project.save_clips(clips)
+            return True
+    return False

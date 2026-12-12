@@ -6,10 +6,14 @@
   channels   list your Buffer/Postiz channels and their IDs
   schedule   schedule approved clips (add --dry-run to preview);
              with service = "manual" it exports them for hand upload
-  links      show live links to submit to Content Rewards (add --watch)
+  links      show live links to submit to Content Rewards (add --watch);
+             --since 40m prints unsubmitted links as JSON lines,
+             --mark-submitted <post id> records one as submitted
 """
 import argparse
+import json
 import time
+from datetime import timedelta
 
 from . import config, fetch, moments, post, render, review
 
@@ -53,6 +57,13 @@ def make(project):
     print(f"Done. {len(clips)} clips in {project.clips_dir}. Next: review")
 
 
+def duration(text: str) -> timedelta:
+    """"40m", "2h" or "90" (minutes)."""
+    text = text.strip().lower()
+    unit = {"m": 1, "h": 60}.get(text[-1])
+    return timedelta(minutes=float(text[:-1] if unit else text) * (unit or 1))
+
+
 def main():
     parser = argparse.ArgumentParser(prog="clip_pipeline", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -60,6 +71,8 @@ def main():
     parser.add_argument("--config", default="config.toml")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--watch", action="store_true")
+    parser.add_argument("--since", help="for `links`: only posts live within this time, e.g. 40m or 2h")
+    parser.add_argument("--mark-submitted", metavar="POST_ID", help="for `links`")
     parser.add_argument("--at", type=float, default=600, help="seconds into the stream, for `frame`")
     args = parser.parse_args()
     project = config.load(args.config)
@@ -79,6 +92,13 @@ def main():
             print(f"{c['platform']:<22} {c['name']:<30} id = {c['id']}")
     elif args.command == "schedule":
         post.schedule(project, dry_run=args.dry_run)
+    elif args.command == "links" and args.mark_submitted:
+        if not post.mark_submitted(project, args.mark_submitted):
+            raise SystemExit(f"No clip has post {args.mark_submitted}")
+        print(f"Marked {args.mark_submitted} as submitted")
+    elif args.command == "links" and args.since:
+        for row in post.live_links(project, since=duration(args.since), unsubmitted_only=True):
+            print(json.dumps(row))
     elif args.command == "links":
         seen = set()
         while True:

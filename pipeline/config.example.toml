@@ -4,6 +4,8 @@
 [campaign]
 # Which streamer and campaign the clips are for.
 streamer = "Jynxzi"
+# Short name used in link reports.
+key = "jynxzi"
 name = "Jynxzi Fortnite Chapter 8 stream (Dec 11)"
 # Tags the campaign requires. #ad is always added.
 # Campaign rule: every caption needs #Fortnite #Jynxzi.

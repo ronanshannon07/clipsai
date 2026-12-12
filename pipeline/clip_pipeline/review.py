@@ -118,7 +118,7 @@ def serve(project, port: int = 8765, open_browser: bool = True):
                             break
                         self.wfile.write(chunk)
                         left -= len(chunk)
-                except (BrokenPipeError, ConnectionResetError):
+                except ConnectionError:  # browser closed or skipped ahead (Windows: ConnectionAbortedError)
                     pass
 
         def do_POST(self):
