@@ -27,6 +27,18 @@ def _api_key(name: str, where: str) -> str:
     return key
 
 
+RECONNECTED = (
+    "Buffer doesn't know one of your channel IDs any more. This happens when an "
+    "account is reconnected in Buffer (it gets a new ID). Run `python -m clip_pipeline "
+    "channels` and copy the new IDs into your settings file."
+)
+
+
+def _check_channel_access(message: str) -> None:
+    if "can not access the specified channel" in message.lower():
+        raise SystemExit(f"{RECONNECTED}\n(Buffer said: {message})")
+
+
 def _parse_time(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
@@ -49,6 +61,8 @@ class Buffer:
             raise SystemExit(f"Buffer said {response.status_code}: {response.text[:500]}")
         data = response.json()
         if data.get("errors"):
+            for e in data["errors"]:
+                _check_channel_access(e.get("message", ""))
             raise SystemExit("Buffer said: " + "; ".join(e.get("message", "") for e in data["errors"]))
         return data["data"]
 
@@ -140,6 +154,7 @@ class Buffer:
                 }},
             )["createPost"]
             if "message" in result:
+                _check_channel_access(result["message"])
                 # e.g. Buffer's 2-a-day YouTube cap: keep the other platforms going.
                 clip.setdefault("skipped", {})[platform] = result["message"]
                 print(f"  {platform}: Buffer refused it ({result['message']})")
@@ -309,6 +324,7 @@ def schedule(project, dry_run: bool = False) -> list[dict]:
         raise SystemExit("Add your channel IDs to the settings (run the `channels` command).")
 
     clips = project.load_clips()
+    upgrade_old_clips(project, clips)
     ready = [c for c in clips if c.get("status") == "approved"]
     if not ready:
         print("No approved clips waiting.")
@@ -406,6 +422,15 @@ def export(project) -> list[dict]:
 def campaign_key(project) -> str:
     """Short campaign name, e.g. "jynxzi" or "core"."""
     return project.section("campaign").get("key") or project.slug.split("-")[0]
+
+
+def upgrade_old_clips(project, clips: list) -> None:
+    """Clips scheduled before `posted_to` existed only list post IDs, in the
+    order the platforms were posted (tiktok, youtube, instagram, as configured)."""
+    platforms = list(channel_ids(project))
+    for clip in clips:
+        if clip.get("posts") and not clip.get("posted_to"):
+            clip["posted_to"] = dict(zip(platforms, clip["posts"]))
 
 
 def _post_ids(clip: dict) -> list[str]:
