@@ -7,6 +7,7 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+SAFETY_MARGIN = 5.0  # seconds kept clear of the edges of a downloaded window
 VIDEO_SUFFIXES = {".mp4", ".mkv", ".mov", ".webm", ".ts"}
 
 
@@ -54,9 +55,12 @@ def fetch(project) -> list[Footage]:
                 raise SystemExit(f"No video files found in {folder}")
             found += [Footage(f, start, end, 0.0, stream.get("streamer", "")) for f in files]
         elif url:
-            # Only the allowed window is downloaded, so it is the whole file.
+            # Only the allowed window is downloaded. Without re-encoding the cut lands
+            # on the nearest keyframe (a second or two off), so keep a small margin.
             video = download_vod(url, project.source_dir, start, end)
-            found.append(Footage(video, 0.0, 0.0, start, stream.get("streamer", "")))
+            margin = SAFETY_MARGIN if (start or end) else 0.0
+            inner_end = (end - start - margin) if end else 0.0
+            found.append(Footage(video, margin, inner_end, start, stream.get("streamer", "")))
         else:
             raise SystemExit("Each stream needs a footage_folder or a vod_url.")
     return found
@@ -82,7 +86,8 @@ def download_vod(url: str, out_dir: Path, start: float, end: float) -> Path:
         options["download_ranges"] = download_range_func(
             None, [(start, end or float("inf"))]
         )
-        options["force_keyframes_at_cuts"] = True
+        # No force_keyframes_at_cuts: that re-encodes the whole range (hours).
+        # Stream-copying is fast; the margin above covers the keyframe drift.
 
     with yt_dlp.YoutubeDL(options) as ydl:
         info = ydl.extract_info(url, download=True)
