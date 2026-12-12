@@ -300,7 +300,7 @@ def schedule(project, dry_run: bool = False) -> list[dict]:
     clips = project.load_clips()
     ready = [c for c in clips if c.get("status") == "approved"]
     if not ready:
-        print("No approved clips. Run the `review` command first.")
+        print("No approved clips waiting.")
         return []
 
     # Buffer's free plan queues at most 10 posts per channel.
@@ -309,8 +309,10 @@ def schedule(project, dry_run: bool = False) -> list[dict]:
     queued = sum(1 for c in clips if c.get("status") == "scheduled"
                  and _parse_time(c["scheduled_for"]).astimezone(timezone.utc).isoformat() > now)
     if queued + len(ready) > limit:
+        waiting = len(ready) - max(0, limit - queued)
         ready = ready[:max(0, limit - queued)]
-        print(f"Only scheduling {len(ready)} now: the queue holds at most {limit}. Run again later for the rest.")
+        print(f"Scheduling {len(ready)} now; {waiting} approved clips wait until slots free up "
+              f"(Buffer holds at most {limit}). topup.bat adds them automatically.")
 
     publisher = None if dry_run else client(project)
     taken = {c["scheduled_for"] for c in clips if c.get("scheduled_for")}

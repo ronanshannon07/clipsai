@@ -145,7 +145,19 @@ clip goes to all three platforms at the next free time slot (12:30, 17:00 and
 20:30 Irish time by default; change `post_times` in the settings). `#ad` and
 the campaign tags are always added. Because Buffer's free plan holds 10
 waiting posts per account, it schedules up to 9 at a time (3 days at 3 a
-day); run it again later for the rest.
+day). The rest wait on your PC and get added automatically as slots free
+up, if you set up the top-up below.
+
+### Keep Buffer topped up automatically (once)
+This makes Windows run `topup.bat` every 30 minutes, which adds waiting
+approved clips to Buffer whenever a post has gone out. Only clips you
+approved are ever added. In PowerShell, run:
+```
+schtasks /Create /SC MINUTE /MO 30 /TN "Clip top-up" /TR "$HOME\pipeline\topup.bat" /F
+```
+It runs while you're signed in to your PC and the PC is on. To check what
+it did, open `topup.log` in the pipeline folder. To stop it:
+`schtasks /Delete /TN "Clip top-up" /F`
 
 ### Submit links to Content Rewards (within 30 minutes!)
 Content Rewards only pays if you submit each post's link within 30 minutes
