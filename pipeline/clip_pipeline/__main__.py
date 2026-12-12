@@ -1,6 +1,7 @@
 """Run with: python -m clip_pipeline <command>
 
   make       download the stream, find moments, render clips with captions
+  rerender   rebuild not-yet-scheduled clips with the current caption settings
   frame      save a still with a grid, to set the facecam position
   review     open the review page to approve or reject clips
   channels   list your Buffer/Postiz channels and their IDs
@@ -75,7 +76,7 @@ def duration(text: str) -> timedelta:
 def main():
     parser = argparse.ArgumentParser(prog="clip_pipeline", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["make", "frame", "review", "channels", "schedule", "links"])
+    parser.add_argument("command", choices=["make", "rerender", "frame", "review", "channels", "schedule", "links"])
     parser.add_argument("--config", default="config.toml")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--watch", action="store_true")
@@ -87,6 +88,15 @@ def main():
 
     if args.command == "make":
         make(project)
+    elif args.command == "rerender":
+        clips = project.load_clips()
+        for clip in clips:
+            if clip.get("status") in ("pending", "approved") and clip.get("file"):
+                print(f"  re-rendering {clip['id']}")
+                render.render(clip, project)
+                clip["version"] = clip.get("version", 0) + 1
+                project.save_clips(clips)
+        print("Done.")
     elif args.command == "frame":
         footage = fetch.fetch(project)[0]
         out = render.grid_frame(footage.video, footage.start + args.at, project.work / "frame.png")

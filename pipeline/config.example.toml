@@ -56,8 +56,11 @@ model = "small"
 words_per_line = 3
 # The hook text shown at the top for the first seconds.
 hook_seconds = 3.5
-# Clips where these words are spoken are skipped (slurs and strong swearing
-# by default). Add more here, e.g. extra_blocked_words = ["word", "start*"].
+# Clips with slurs spoken in them are always skipped. Swearing in captions:
+#   "mask" shows f*** (the audio is unchanged), "drop" skips the clip,
+#   "keep" leaves it as is.
+profanity = "mask"
+# More words that should skip a clip, e.g. ["word", "start*"].
 extra_blocked_words = []
 
 [publisher]

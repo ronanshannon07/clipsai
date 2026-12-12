@@ -24,25 +24,42 @@ HIGHLIGHT = r"{\c&H00FFFF&}"  # yellow, ASS colours are BGR
 PLAIN = r"{\c&HFFFFFF&}"
 
 
-# Words that get a clip thrown out: slurs always, strong profanity by default.
-# Platforms suppress clips with these and campaigns reject them.
 # "word*" matches anything starting with it; plain entries match the whole word.
-BLOCKED_WORDS = ["nigg*", "faggot*", "fag", "fags", "retard*", "tranny", "trannies",
-                 "chink", "chinks", "spic", "spics", "kike", "kikes", "fuck*", "shit*",
-                 "cunt*", "bitch*", "whore*", "slut*"]
+# Slurs always get a clip thrown out: platforms remove these and campaigns reject them.
+SLURS = ["nigg*", "faggot*", "fag", "fags", "retard*", "tranny", "trannies",
+         "chink", "chinks", "spic", "spics", "kike", "kikes"]
+# Swearing is handled by [captions] profanity: "mask" (f***), "drop" or "keep".
+PROFANITY = ["fuck*", "shit*", "cunt*", "bitch*", "whore*", "slut*"]
+
+
+def _plain(text: str) -> str:
+    return "".join(ch for ch in text.lower() if ch.isalpha())
+
+
+def _matches(text: str, patterns: list[str]) -> bool:
+    word = _plain(text)
+    return bool(word) and any(
+        word.startswith(p[:-1]) if p.endswith("*") else word == p for p in patterns)
+
+
+def _profanity_mode(settings: dict) -> str:
+    return settings.get("profanity", "mask")
 
 
 def blocked_words(words: list[dict], settings: dict) -> list[str]:
-    """Spoken words in the clip that are on the blocked list."""
-    patterns = [p.lower() for p in settings.get("blocked_words", BLOCKED_WORDS)]
-    patterns += [p.lower() for p in settings.get("extra_blocked_words", [])]
-    hits = []
-    for w in words:
-        word = "".join(ch for ch in w["text"].lower() if ch.isalpha())
-        if word and any(word.startswith(p[:-1]) if p.endswith("*") else word == p
-                        for p in patterns):
-            hits.append(word)
-    return hits
+    """Spoken words that mean the clip should be skipped."""
+    patterns = SLURS + [p.lower() for p in settings.get("extra_blocked_words", [])]
+    if _profanity_mode(settings) == "drop":
+        patterns += PROFANITY
+    return [_plain(w["text"]) for w in words if _matches(w["text"], patterns)]
+
+
+def mask(text: str, settings: dict) -> str:
+    """"fucking" -> "f******" when profanity = "mask"."""
+    if _profanity_mode(settings) != "mask" or not _matches(text, PROFANITY):
+        return text
+    first = next((i for i, ch in enumerate(text) if ch.isalpha()), 0)
+    return "".join(ch if i <= first or not ch.isalpha() else "*" for i, ch in enumerate(text))
 
 
 @lru_cache(maxsize=1)
@@ -101,7 +118,7 @@ def build_ass(words: list[dict], hook: str, caption_y: int, settings: dict, dura
         for j, word in enumerate(group):
             show_until = group[j + 1]["start"] if j + 1 < len(group) else group_end
             text = " ".join(
-                (HIGHLIGHT if k == j else PLAIN) + _escape(w["text"]).upper()
+                (HIGHLIGHT if k == j else PLAIN) + _escape(mask(w["text"], settings)).upper()
                 for k, w in enumerate(group)
             )
             lines.append(
