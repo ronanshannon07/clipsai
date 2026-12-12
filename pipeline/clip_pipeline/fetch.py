@@ -1,47 +1,83 @@
-"""Get the stream footage: from the campaign's footage folder, or a Twitch VOD."""
+"""Get the stream footage: from the campaign's footage folder, or a Twitch VOD.
+
+Campaigns only pay for clips from set parts of a stream, so each stream has
+an allowed window (start_at / end_at). Moments are only looked for inside it.
+"""
 import shutil
+from dataclasses import dataclass
 from pathlib import Path
 
 VIDEO_SUFFIXES = {".mp4", ".mkv", ".mov", ".webm", ".ts"}
 
 
-def fetch(project) -> list[Path]:
+@dataclass
+class Footage:
+    video: Path
+    start: float  # allowed window inside this file, in seconds
+    end: float    # 0 means to the end of the file
+    offset: float  # where this file starts in the original stream
+    streamer: str = ""
+
+
+def seconds(value) -> float:
+    """Accept 9720, "9720" or "02:42:00"."""
+    if value in (None, ""):
+        return 0.0
+    if isinstance(value, (int, float)):
+        return float(value)
+    total = 0.0
+    for part in str(value).strip().split(":"):
+        total = total * 60 + float(part)
+    return total
+
+
+def streams(project) -> list[dict]:
     source = project.section("source")
-    folder = (source.get("footage_folder") or "").strip()
-    url = (source.get("vod_url") or "").strip()
-
-    if folder:
-        files = sorted(
-            p for p in Path(folder).expanduser().iterdir()
-            if p.suffix.lower() in VIDEO_SUFFIXES
-        )
-        if not files:
-            raise SystemExit(f"No video files found in {folder}")
-        return files
-
-    if url:
-        return [download_vod(url, project.source_dir, source)]
-
-    raise SystemExit("Set footage_folder or vod_url in the [source] settings.")
+    return source.get("streams") or [source]
 
 
-def download_vod(url: str, out_dir: Path, source: dict) -> Path:
+def fetch(project) -> list[Footage]:
+    found = []
+    for stream in streams(project):
+        folder = (stream.get("footage_folder") or "").strip()
+        url = (stream.get("vod_url") or "").strip()
+        start, end = seconds(stream.get("start_at")), seconds(stream.get("end_at"))
+        if end and end <= start:
+            raise SystemExit(f"end_at must be after start_at ({stream}).")
+
+        if folder:
+            path = Path(folder).expanduser()
+            files = [path] if path.is_file() else sorted(
+                p for p in path.iterdir() if p.suffix.lower() in VIDEO_SUFFIXES
+            )
+            if not files:
+                raise SystemExit(f"No video files found in {folder}")
+            found += [Footage(f, start, end, 0.0, stream.get("streamer", "")) for f in files]
+        elif url:
+            # Only the allowed window is downloaded, so it is the whole file.
+            video = download_vod(url, project.source_dir, start, end)
+            found.append(Footage(video, 0.0, 0.0, start, stream.get("streamer", "")))
+        else:
+            raise SystemExit("Each stream needs a footage_folder or a vod_url.")
+    return found
+
+
+def download_vod(url: str, out_dir: Path, start: float, end: float) -> Path:
     import yt_dlp
     from yt_dlp.utils import download_range_func
 
     if not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg is not installed (see SETUP.md).")
 
+    suffix = f"-{int(start)}-{int(end)}" if (start or end) else ""
     options = {
         # 1080p is plenty for 9:16 output and keeps files smaller.
         "format": "bv*[height<=1080]+ba/b[height<=1080]/b",
-        "outtmpl": str(out_dir / "%(id)s.%(ext)s"),
+        "outtmpl": str(out_dir / f"%(id)s{suffix}.%(ext)s"),
         "merge_output_format": "mp4",
         "noplaylist": True,
         "concurrent_fragment_downloads": 8,
     }
-    start = float(source.get("start_at") or 0)
-    end = float(source.get("end_at") or 0)
     if start or end:
         options["download_ranges"] = download_range_func(
             None, [(start, end or float("inf"))]

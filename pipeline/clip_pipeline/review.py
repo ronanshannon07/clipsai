@@ -38,7 +38,7 @@ async function load(){
     d.innerHTML = `<video controls preload="metadata" src="/video/${c.id}?v=${c.version||0}"></video>
       <label>Hook (big text at the top)</label><input class="hook">
       <label>Post caption (#ad and campaign tags are required)</label><textarea class="cap"></textarea>
-      <div class="meta">${c.status||'pending'} · ${Math.round(c.end-c.start)}s · at ${new Date(c.start*1000).toISOString().substr(11,8)} in the stream · found by ${c.found_by}</div>
+      <div class="meta">${c.status||'pending'} · ${Math.round(c.end-c.start)}s · at ${new Date((c.stream_at ?? c.start)*1000).toISOString().substr(11,8)} in the stream · found by ${c.found_by}</div>
       <div class="row"><button class="save">Save</button><button class="no">Reject</button><button class="ok">Approve</button></div>`;
     d.querySelector('.hook').value = c.hook||''; d.querySelector('.cap').value = c.caption||'';
     const send = async (status) => {

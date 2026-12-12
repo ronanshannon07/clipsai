@@ -28,17 +28,18 @@ def make(project):
     clips = project.load_clips()
     known = {(c["source"], c["start"]) for c in clips}
     hooks = project.section("captions").get("hooks") or DEFAULT_HOOKS
-    streamer = project.section("campaign")["streamer"]
     cap = project.section("captions")
 
-    for video in fetch.fetch(project):
+    for footage in fetch.fetch(project):
+        video = footage.video
         print(f"Finding moments in {video.name} ...")
-        found = moments.find_moments(video, project)
+        found = moments.find_moments(footage, project)
         print(f"  {len(found)} moments")
         for m in found:
             if (m["source"], m["start"]) in known:
                 continue
             clip = {**m, "id": f"clip{len(clips) + 1:03d}", "status": "pending"}
+            streamer = footage.streamer or project.section("campaign")["streamer"]
             clip["hook"] = hooks[len(clips) % len(hooks)].format(streamer=streamer)
             if cap.get("enabled", True):
                 clip["words"] = captions.transcribe_words(
@@ -65,8 +66,8 @@ def main():
     if args.command == "make":
         make(project)
     elif args.command == "frame":
-        video = fetch.fetch(project)[0]
-        out = render.grid_frame(video, args.at, project.work / "frame.png")
+        footage = fetch.fetch(project)[0]
+        out = render.grid_frame(footage.video, footage.start + args.at, project.work / "frame.png")
         print(f"Saved {out}. Read the webcam's left edge (x), top (y), width (w) and height (h) off the grid.")
     elif args.command == "review":
         review.serve(project)

@@ -6,19 +6,22 @@
 streamer = "Jynxzi"
 name = "Jynxzi Fortnite Chapter 8 stream (Dec 11)"
 # Tags the campaign requires. #ad is always added.
-required_tags = ["#jynxzi"]
+# Campaign rule: every caption needs #Fortnite #Jynxzi.
+required_tags = ["#Fortnite", "#Jynxzi"]
 # Extra tags that help the clip reach the right viewers.
-niche_tags = ["#fortnite", "#gaming", "#fyp"]
+niche_tags = ["#gaming", "#fyp"]
 
 [source]
-# Use ONE of these. The campaign's own footage folder is preferred.
-# A folder of video files you downloaded from the campaign page:
+# Use ONE of these. The campaign's own footage (the link under "Reference
+# materials" on the campaign page) is preferred: download it into a folder.
 footage_folder = ""
 # Or a Twitch VOD link, e.g. "https://www.twitch.tv/videos/1234567890":
 vod_url = ""
-# Optional: only look at part of the stream, in seconds from the start.
-start_at = 0
-end_at = 0          # 0 means "to the end"
+# Campaign rule: only 02:42:00 to 04:50:00 of the Dec 11 stream may be used.
+# Clips are only taken from inside this window. If the footage you downloaded
+# is ALREADY cut to just this part, set both to 0 instead.
+start_at = "02:42:00"
+end_at = "04:50:00"     # 0 means "to the end"
 
 [find]
 # How many candidate clips to make for you to review.

@@ -108,21 +108,19 @@ def clipsai_moments(video: Path, find: dict) -> list[dict]:
     ]
 
 
-def find_moments(video: Path, project) -> list[dict]:
+def find_moments(footage, project) -> list[dict]:
+    """Moments inside the allowed window of one piece of footage."""
     find = project.section("find")
-    source = project.section("source")
-    # A VOD downloaded with start_at/end_at is already trimmed.
-    trimmed = bool(source.get("vod_url")) and not source.get("footage_folder")
-    start = 0 if trimmed else float(source.get("start_at") or 0)
-    end = 0 if trimmed else float(source.get("end_at") or 0)
-
-    levels = loudness_per_second(video, start, end)
-    moments = pick_moments(excitement(levels), find, offset=start)
+    levels = loudness_per_second(footage.video, footage.start, footage.end)
+    moments = pick_moments(excitement(levels), find, offset=footage.start)
     if find.get("use_clipsai"):
         taken = [(m["start"], m["end"]) for m in moments]
-        for extra in clipsai_moments(video, find):
-            if not any(extra["start"] < b and extra["end"] > a for a, b in taken):
+        for extra in clipsai_moments(footage.video, find):
+            inside = extra["start"] >= footage.start and (
+                not footage.end or extra["end"] <= footage.end)
+            if inside and not any(extra["start"] < b and extra["end"] > a for a, b in taken):
                 moments.append(extra)
     for m in moments:
-        m["source"] = str(video)
+        m["source"] = str(footage.video)
+        m["stream_at"] = round(m["start"] + footage.offset, 2)
     return sorted(moments, key=lambda m: m["score"], reverse=True)

@@ -78,11 +78,15 @@ for Windows.
    ```
    Close PowerShell and open it again.
 6. **Settings file**: copy `config.example.toml` and name the copy
-   `config.toml`. Open it with Notepad. Fill in:
-   - `vod_url`: the link to Jynxzi's Dec 11 stream on Twitch
-     (twitch.tv/jynxzi > Videos), **or** `footage_folder` if the campaign
-     gave you its own footage (preferred).
-   - `required_tags`: any tags the campaign asks for.
+   `config.toml`. Open it with Notepad. It is already set up for the
+   Jynxzi campaign: only 02:42:00 to 04:50:00 of the Dec 11 stream is
+   used, and every caption gets `#ad #Fortnite #Jynxzi`. Fill in one of:
+   - `footage_folder`: download the footage from **Reference materials** on
+     the campaign page into a folder, and put that folder's path here
+     (preferred). If that download is already cut to just the allowed
+     part, set `start_at` and `end_at` to `0`.
+   - `vod_url`: the link to Jynxzi's Dec 11 stream on Twitch. Only the
+     allowed part is downloaded.
 7. **Link your channels**: run
    ```
    python -m clip_pipeline channels
@@ -153,7 +157,14 @@ the campaign's submit form.
 - Each clip pays $1 per 1,000 views, with a $10-20 minimum (about 10-20K
   views) and a $500 cap per clip.
 
-## Switching to CORE Gaming later
+## The CORE Gaming campaign
 
-Copy `config.toml` to `config-core.toml`, change the `[campaign]` and
-`[source]` parts, then add `--config config-core.toml` to every command.
+`config-core.example.toml` is ready for it: Adapt (01:06:00 to 03:04:10),
+JasonTheWeen (02:01:33 to 04:05:12) and Silky (00:25:30 to 02:23:50), with
+`#fortnite` on every caption. Copy it to `config-core.toml`, put each
+streamer's footage in its own folder and fill in the three
+`footage_folder` lines, copy your three channel IDs into `[postiz]`, then add
+`--config config-core.toml` to every command, for example:
+```
+python -m clip_pipeline make --config config-core.toml
+```
