@@ -15,6 +15,7 @@ WrapStyle: 2
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Caption,Arial Black,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,7,3,5,60,60,0,1
 Style: Hook,Arial Black,72,&H00000000,&H00FFFFFF,&H00FFFFFF,&H00FFFFFF,-1,0,0,0,100,100,0,0,3,18,0,8,80,80,140,1
+Style: HookOutline,Arial Black,78,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,8,0,8,80,80,140,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -104,18 +105,40 @@ def _escape(text: str) -> str:
     return text.replace("\\", "").replace("{", "(").replace("}", ")").replace("\n", " ")
 
 
+def visible_words(words: list[dict], settings: dict) -> list[dict]:
+    """Words shown in the captions, without [captions] hide_words (e.g. a brand
+    the campaign doesn't want spelled out). "smart" goes too when it comes
+    right before a hidden "glass..." word ("smart glasses")."""
+    hidden = [h.lower() for h in settings.get("hide_words", [])]
+    if not hidden:
+        return words
+    drop = [_matches(w["text"], hidden) for w in words]
+    for i in range(len(words) - 1):
+        if drop[i + 1] and _plain(words[i]["text"]) == "smart" \
+                and _plain(words[i + 1]["text"]).startswith("glass"):
+            drop[i] = True
+    return [w for w, d in zip(words, drop) if not d]
+
+
 def build_ass(words: list[dict], hook: str, caption_y: int, settings: dict, duration: float) -> str:
     lines = [HEADER]
-    hook = _escape(hook.strip()).upper()
+    hook = _escape(hook.strip())
+    if settings.get("hook_case", "upper") == "upper":
+        hook = hook.upper()
     if hook:
-        hook_end = float(settings.get("hook_seconds", 3.5))
-        lines.append(f"Dialogue: 1,{_time(0)},{_time(hook_end)},Hook,,0,0,0,,{hook}")
+        hook_end = min(float(settings.get("hook_seconds", 3.5)), duration)
+        style = "HookOutline" if settings.get("hook_style") == "outline" else "Hook"
+        # {\q0}: wrap long hooks into even lines instead of running off screen.
+        lines.append(f"Dialogue: 1,{_time(0)},{_time(hook_end)},{style},,0,0,0,,{{\\q0}}{hook}")
 
+    words = visible_words(words, settings)
     per_line = max(1, int(settings.get("words_per_line", 3)))
     for i in range(0, len(words), per_line):
         group = words[i:i + per_line]
         group_end = words[i + per_line]["start"] if i + per_line < len(words) else group[-1]["end"] + 0.3
         for j, word in enumerate(group):
+            if word["start"] >= duration:
+                continue
             show_until = group[j + 1]["start"] if j + 1 < len(group) else group_end
             text = " ".join(
                 (HIGHLIGHT if k == j else PLAIN) + _escape(mask(w["text"], settings)).upper()

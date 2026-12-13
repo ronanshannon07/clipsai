@@ -48,6 +48,8 @@ def fetch(project) -> list[Footage]:
 
         if folder:
             path = Path(folder).expanduser()
+            if not path.is_absolute():
+                path = project.root / path  # relative to the settings file
             files = [path] if path.is_file() else sorted(
                 p for p in path.iterdir() if p.suffix.lower() in VIDEO_SUFFIXES
             )

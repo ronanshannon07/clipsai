@@ -56,6 +56,12 @@ model = "small"
 words_per_line = 3
 # The hook text shown at the top for the first seconds.
 hook_seconds = 3.5
+# Hook text: "upper" makes it CAPITALS, "keep" leaves it as typed.
+hook_case = "upper"
+# "outline": white text with a black outline. Anything else: black on a white box.
+hook_style = "outline"
+# Words never shown in captions, e.g. ["glass*"]. "word*" matches the start.
+hide_words = []
 # Clips with slurs spoken in them are always skipped. Swearing in captions:
 #   "mask" shows f*** (the audio is unchanged), "drop" skips the clip,
 #   "keep" leaves it as is.

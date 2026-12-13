@@ -150,7 +150,8 @@ up, if you set up the top-up below.
 
 ### Keep Buffer topped up automatically (once)
 This makes Windows run `topup.bat` every 30 minutes, which adds waiting
-approved clips to Buffer whenever a post has gone out. Only clips you
+approved clips to Buffer whenever a post has gone out, for every campaign
+settings file (`config.toml`, `config-core.toml`, `config-gm.toml`, ...). Only clips you
 approved are ever added. In PowerShell, run:
 ```
 schtasks /Create /SC MINUTE /MO 30 /TN "Clip top-up" /TR "$HOME\pipeline\topup.bat" /F
