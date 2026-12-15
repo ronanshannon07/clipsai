@@ -194,7 +194,8 @@ def _url_key(url: str) -> str:
 def _part_text(story: dict, part: int, of: int, piece: str, settings: dict) -> str:
     follow = settings.get("part2_line", "Follow for part 2.")
     if part == 1:
-        return f"{story['title']}. {piece}" + (f" {follow}" if of > 1 or story.get("tease") else "")
+        title = story["title"] if story["title"][-1:] in ".!?" else story["title"] + "."
+        return f"{title} {piece}" + (f" {follow}" if of > 1 or story.get("tease") else "")
     return f"Part {part}. {piece}"
 
 
