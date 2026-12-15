@@ -1,0 +1,43 @@
+# Bubble wrap clips for the account's own growth (no campaign). The pictures
+# and popping sounds are made by the pipeline, a new colour for each clip.
+# Copy to config-bubble.toml, fill in the [buffer] channel IDs, then run:
+#   python -m clip_pipeline make   --config config-bubble.toml
+#   python -m clip_pipeline review --config config-bubble.toml
+
+[campaign]
+streamer = "Bubble wrap"
+key = "bubble"
+name = "Jynxzi accounts bubble wrap"
+# Not a paid campaign: no #ad, no TikTok "Paid partnership", no links to submit.
+paid = false
+required_tags = []
+niche_tags = ["#bubble", "#bubblewrap", "#asmr", "#adhd", "#popbubblewrap"]
+cta = ""
+
+[bubble]
+# Clips made per `make` run.
+count = 6
+# Used in turn, one per clip.
+colours = ["green", "pink", "blue", "purple", "orange", "yellow", "red", "teal"]
+seconds = 12.75
+intro_seconds = 3.3
+title = "Pop the bubble wrap"
+intro_text = ["No way this works", "Pop the bubble wrap"]
+menu_text = ["Pause: Pop", "Follow: Loud Pop", "Share: Weird Pop", "Comment: Big Pop"]
+
+[publisher]
+service = "buffer"
+timezone = "Europe/Dublin"
+post_times = ["12:00", "23:00"]
+# Buffer's 10-post limit is per channel and shared with the story clips
+# (which keep 6), so this keeps 3.
+max_queued = 3
+# YouTube's 2 a day go to the story clips.
+daily_caps = { youtube = 0 }
+youtube_category = "24"
+
+[buffer]
+# Same Buffer account and channels as the story clips (BUFFER_API_KEY).
+tiktok = ""
+youtube = ""
+instagram = ""

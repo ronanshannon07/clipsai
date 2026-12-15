@@ -1,0 +1,65 @@
+# Story clips for the account's own growth (no campaign): a Reddit story read
+# by a narrator voice, with captions, over Minecraft parkour gameplay.
+# Copy to config-stories.toml, fill in the [buffer] channel IDs, then run:
+#   python -m clip_pipeline make   --config config-stories.toml
+#   python -m clip_pipeline review --config config-stories.toml
+
+[campaign]
+streamer = "Stories"
+key = "stories"
+name = "Jynxzi accounts reddit stories"
+# Not a paid campaign: no #ad, no TikTok "Paid partnership", no links to submit.
+paid = false
+required_tags = []
+niche_tags = ["#redditstories", "#reddit", "#storytime", "#minecraftparkour", "#fyp"]
+cta = "Who was wrong here? 👇"
+
+[story]
+# Days of clips made per `make` run. Each day: Part 1 + Part 2 of one story,
+# then Part 1 of another story that never gets a Part 2.
+days = 3
+use_reddit = true
+subreddits = ["AmItheAsshole", "AITAH", "tifu", "pettyrevenge", "MaliciousCompliance", "confession"]
+# Top posts of the past "week", "month" or "year".
+reddit_period = "month"
+# Backup stories: .txt files, first line = title, the rest = story.
+folder = "stories"
+# Words per part. 170 is about a minute.
+words_per_part = 170
+# Free Microsoft voices, e.g. en-US-ChristopherNeural, en-US-GuyNeural,
+# en-US-JennyNeural, en-US-AriaNeural. Speed as "+15%".
+voice = "en-US-ChristopherNeural"
+voice_rate = "+15%"
+part2_line = "Follow for part 2."
+hook_label = "Part {part}"
+# Gameplay under the story: a folder of videos, or links downloaded once.
+background_folder = ""
+background_urls = []
+# Caption height, as a fraction of the screen from the top.
+caption_height = 0.5
+
+[captions]
+enabled = true
+words_per_line = 3
+hook_case = "keep"
+# "box": black text on a white card, like a Reddit post title.
+hook_style = "box"
+profanity = "mask"
+extra_blocked_words = []
+
+[publisher]
+service = "buffer"
+timezone = "Europe/Dublin"
+# Story slots (Part 1, Part 2, cliffhanger). 14:00 Dublin = 9am New York.
+post_times = ["14:00", "17:00", "20:00"]
+# Buffer holds 10 posts per channel, shared with the bubble wrap clips (3).
+max_queued = 6
+daily_caps = { youtube = 2 }
+# YouTube category 24 = Entertainment.
+youtube_category = "24"
+
+[buffer]
+# Same Buffer account and channels as the Jynxzi clips (BUFFER_API_KEY).
+tiktok = ""
+youtube = ""
+instagram = ""

@@ -2,3 +2,4 @@ work/
 config.toml
 config-*.toml
 __pycache__/
+!*.example.toml
