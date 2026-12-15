@@ -60,5 +60,5 @@ def load(path: str) -> Project:
             f"No settings file at {config_path}. "
             "Copy config.example.toml to config.toml first."
         )
-    settings = tomllib.loads(config_path.read_text())
+    settings = tomllib.loads(config_path.read_text(encoding="utf-8"))
     return Project(settings=settings, root=config_path.parent)
