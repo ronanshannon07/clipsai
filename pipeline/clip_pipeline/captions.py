@@ -120,8 +120,33 @@ def visible_words(words: list[dict], settings: dict) -> list[dict]:
     return [w for w, d in zip(words, drop) if not d]
 
 
+def header(settings: dict) -> str:
+    """Styles, with [captions] hook_font / hook_size / hook_top (pixels from
+    the top) / hook_outline / hook_bold when a campaign wants its hook text in
+    a set font and place."""
+    text = HEADER
+    font = settings.get("hook_font")
+    size = settings.get("hook_size")
+    top = settings.get("hook_top")
+    for name in ("Hook", "HookOutline"):
+        line = next(l for l in text.splitlines() if l.startswith(f"Style: {name},"))
+        parts = line.split(",")
+        if font:
+            parts[1] = font
+        if size:
+            parts[2] = str(int(size))
+        if top is not None:
+            parts[21] = str(int(top))
+        if settings.get("hook_outline") is not None:
+            parts[16] = str(settings["hook_outline"])
+        if settings.get("hook_bold") is not None:
+            parts[7] = "-1" if settings["hook_bold"] else "0"
+        text = text.replace(line, ",".join(parts))
+    return text
+
+
 def build_ass(words: list[dict], hook: str, caption_y: int, settings: dict, duration: float) -> str:
-    lines = [HEADER]
+    lines = [header(settings)]
     hook = _escape(hook.strip())
     if settings.get("hook_case", "upper") == "upper":
         hook = hook.upper()

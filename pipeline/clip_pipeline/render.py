@@ -60,6 +60,23 @@ def cold_open(clip: dict, find: dict) -> tuple[str, float]:
     return graph, preview
 
 
+def fonts_option(settings: dict, out_dir: Path) -> str:
+    """[captions] fonts_dir: font files (e.g. a campaign's required font) that
+    aren't installed. They're copied next to the clips so ffmpeg finds them
+    by a relative path."""
+    import shutil
+
+    folder = (settings.get("fonts_dir") or "").strip()
+    if not folder:
+        return ""
+    target = out_dir / "fonts"
+    target.mkdir(exist_ok=True)
+    for f in Path(folder).expanduser().glob("*.[ot]tf"):
+        if not (target / f.name).exists():
+            shutil.copy2(f, target / f.name)
+    return ":fontsdir=fonts"
+
+
 def render(clip: dict, project) -> Path:
     """(Re)build clip["file"] from its source, times, words and hook text."""
     if clip.get("kind") == "story":
@@ -88,7 +105,7 @@ def render(clip: dict, project) -> Path:
                                  caption_y, cap_settings, duration + preview)
         (out_dir / f"{name}.ass").write_text(ass, encoding="utf-8")
         # Relative name, run from out_dir: avoids path escaping (e.g. C:\ on Windows).
-        graph += f";[base]ass={name}.ass[v]"
+        graph += f";[base]ass={name}.ass{fonts_option(cap_settings, out_dir)}[v]"
     else:
         graph += ";[base]null[v]"
 

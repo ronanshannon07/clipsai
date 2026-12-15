@@ -54,8 +54,9 @@ def make(project):
                 continue
             clip = {**m, "id": f"clip{len(clips) + 1:03d}", "status": "pending"}
             streamer = footage.streamer or project.section("campaign")["streamer"]
-            clip["hook"] = hooks[len(clips) % len(hooks)].format(streamer=streamer)
-            if cap.get("enabled", True):
+            clip["hook"] = clip.pop("hook", None) or hooks[len(clips) % len(hooks)].format(streamer=streamer)
+            # [captions] spoken = false: no speech to caption (only the hook text).
+            if cap.get("enabled", True) and cap.get("spoken", True):
                 clip["words"] = captions.transcribe_words(
                     video, clip["start"], clip["end"], cap.get("model", "small"))
                 hits = captions.blocked_words(clip["words"], cap)
@@ -67,6 +68,9 @@ def make(project):
                     project.save_clips(clips)
                     continue
             clip["caption"] = post.default_caption(clip, project)
+            if clip.get("post_text"):
+                tags = " ".join(post.hashtags(project) + clip.get("extra_tags", []))
+                clip["caption"] = f"{clip['post_text']}\n\n{tags}"
             print(f"  rendering {clip['id']} ({clip['end'] - clip['start']:.0f}s)")
             render.render(clip, project)
             clips.append(clip)

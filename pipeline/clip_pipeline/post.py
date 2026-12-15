@@ -275,6 +275,13 @@ def channel_ids(project) -> dict:
     return {p: section.get(p, "").strip() for p in PLATFORMS if section.get(p, "").strip()}
 
 
+def ad_tag(project) -> list[str]:
+    """#ad, unless the clips aren't for a campaign or the campaign says it
+    isn't needed ([campaign] no_ad_tag = true)."""
+    campaign = project.section("campaign")
+    return [] if not paid(project) or campaign.get("no_ad_tag") else ["#ad"]
+
+
 def paid(project) -> bool:
     """[campaign] paid = false is for the account's own posts (no campaign):
     no #ad, no TikTok "Paid partnership", no links to submit."""
@@ -287,8 +294,7 @@ def youtube_category(project) -> str:
 
 def hashtags(project) -> list[str]:
     campaign = project.section("campaign")
-    tags = ["#ad"] if paid(project) else []
-    tags += [*campaign.get("required_tags", []), *campaign.get("niche_tags", [])]
+    tags = ad_tag(project) + [*campaign.get("required_tags", []), *campaign.get("niche_tags", [])]
     seen, out = set(), []
     for tag in tags:
         tag = tag if tag.startswith("#") else f"#{tag}"
@@ -309,7 +315,7 @@ def default_caption(clip: dict, project) -> str:
 
 def with_required_tags(caption: str, project) -> str:
     """Campaigns reject posts without #ad and their own tags, so never drop them."""
-    required = (["#ad"] if paid(project) else []) + project.section("campaign").get("required_tags", [])
+    required = ad_tag(project) + project.section("campaign").get("required_tags", [])
     missing = [t for t in required if t.lower() not in caption.lower().split()]
     return f"{caption} {' '.join(missing)}".strip() if missing else caption
 

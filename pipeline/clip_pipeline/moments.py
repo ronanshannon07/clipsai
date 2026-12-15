@@ -108,9 +108,35 @@ def clipsai_moments(video: Path, find: dict) -> list[dict]:
     ]
 
 
+def picked_moments(footage, project) -> list[dict]:
+    """Moments listed by hand in [find] picks_file (for footage where the right
+    moment depends on what's on screen, not on loudness). The file holds
+    [[pick]] entries: file (name of the footage file), start, end, text (the
+    on-screen line), caption (post text) and optional tags."""
+    import tomllib
+
+    path = Path(project.section("find")["picks_file"])
+    if not path.is_absolute():
+        path = project.root / path
+    picks = tomllib.loads(path.read_text(encoding="utf-8")).get("pick", [])
+    moments = []
+    for p in picks:
+        if Path(p["file"]).name != footage.video.name:
+            continue
+        moments.append({
+            "start": float(p["start"]), "end": float(p["end"]), "peak": None, "score": 0,
+            "found_by": "picked", "hook": p.get("text", ""), "post_text": p.get("caption", ""),
+            "extra_tags": p.get("tags", []), "type": p.get("type", ""),
+            "source": str(footage.video), "stream_at": float(p["start"]),
+        })
+    return moments
+
+
 def find_moments(footage, project) -> list[dict]:
     """Moments inside the allowed window of one piece of footage."""
     find = project.section("find")
+    if find.get("picks_file"):
+        return picked_moments(footage, project)
     levels = loudness_per_second(footage.video, footage.start, footage.end)
     moments = pick_moments(excitement(levels), find, offset=footage.start)
     if find.get("use_clipsai"):

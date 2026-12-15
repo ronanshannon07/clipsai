@@ -1,0 +1,58 @@
+# TROLLHEIM: GNOMES (Content Rewards, ClipUp). Rules: project file
+# campaigns/trollheim-rules.md. Real gameplay from their Drive folder only,
+# 8-60s (8-10s best), English text in TikTok's Classic 2 font placed like the
+# examples, text must match the clip, no voiceover, game audio audible.
+# Moments are picked by hand (by looking at the footage) into picks.toml.
+
+[campaign]
+streamer = "TROLLHEIM"
+key = "trollheim"
+name = "TROLLHEIM GNOMES"
+# The campaign doesn't require #ad.
+paid = true
+no_ad_tag = true
+required_tags = ["#gnomes"]
+niche_tags = ["#indiegames", "#fantasygame", "#trolls", "#game", "#trollheim"]
+cta = ""
+
+[source]
+footage_folder = "footage/trollheim"
+start_at = 0
+end_at = 0
+
+[find]
+# [[pick]] entries: file, start, end, type, text (on-screen line, from the
+# campaign's list for that type), caption (own words), tags (e.g. co-op tags
+# only when the clip shows co-op).
+picks_file = "picks-trollheim.toml"
+
+[layout]
+style = "blur"
+
+[captions]
+enabled = true
+# No one speaks in these clips: only the on-screen line is shown.
+spoken = false
+hook_case = "keep"
+hook_style = "outline"
+# Whole clip.
+hook_seconds = 60
+hook_font = "TikTok Sans"
+hook_size = 62
+hook_top = 330
+hook_outline = 3
+fonts_dir = "fonts"
+profanity = "keep"
+
+[publisher]
+service = "buffer"
+timezone = "Europe/Dublin"
+# TikTok only (Instagram needs a manual analytics form; YouTube pays half and
+# its 2 a day go to the stories). 13:00 / 21:00 / 23:00 Dublin = 8am / 4pm / 6pm New York.
+post_times = ["13:00", "21:00", "23:00"]
+# Buffer's 10 per channel, shared with the stories (6).
+max_queued = 4
+youtube_category = "20"
+
+[buffer]
+tiktok = ""
