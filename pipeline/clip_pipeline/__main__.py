@@ -1,6 +1,8 @@
 """Run with: python -m clip_pipeline <command>
 
   make       download the stream, find moments, render clips with captions
+             (with a [story] section: narrated story clips over gameplay;
+             with a [bubble] section: bubble wrap clips)
   rerender   rebuild not-yet-scheduled clips with the current caption settings
   frame      save a still with a grid, to set the facecam position
   review     open the review page to approve or reject clips
@@ -31,8 +33,12 @@ DEFAULT_HOOKS = [
 
 
 def make(project):
-    from . import captions
+    from . import bubblewrap, captions, stories
 
+    if project.section("story"):
+        return stories.make(project)
+    if project.section("bubble"):
+        return bubblewrap.make(project)
     clips = project.load_clips()
     known = {(c["source"], c["start"]) for c in clips}
     hooks = project.section("captions").get("hooks") or DEFAULT_HOOKS

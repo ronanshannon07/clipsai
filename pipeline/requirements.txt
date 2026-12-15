@@ -1,6 +1,10 @@
 yt-dlp>=2025.1.1
 faster-whisper>=1.0
 requests>=2.31
+# Narrator voice for story clips (free Microsoft voices):
+edge-tts>=7.0
+# Drawing the bubble wrap pictures:
+pillow>=10
 # Windows has no time zone database of its own:
 tzdata
 # Optional, only for use_clipsai = true:

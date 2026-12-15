@@ -62,6 +62,12 @@ def cold_open(clip: dict, find: dict) -> tuple[str, float]:
 
 def render(clip: dict, project) -> Path:
     """(Re)build clip["file"] from its source, times, words and hook text."""
+    if clip.get("kind") == "story":
+        from . import stories
+        return stories.render(clip, project)
+    if clip.get("kind") == "bubble":
+        from . import bubblewrap
+        return bubblewrap.render(clip, project)
     out_dir = project.clips_dir
     name = clip["id"]
     duration = clip["end"] - clip["start"]

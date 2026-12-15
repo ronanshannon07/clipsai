@@ -130,8 +130,8 @@ class Buffer:
         asset = self.upload(Path(clip["file"]))
         title = (clip.get("hook") or project.section("campaign")["streamer"]).strip()
         metadata = {
-            "tiktok": {"isBrandedContent": True},  # paid campaign = TikTok "Paid partnership"
-            "youtube": {"title": title[:100], "categoryId": YOUTUBE_GAMING_CATEGORY,
+            "tiktok": {"isBrandedContent": paid(project)},  # paid campaign = TikTok "Paid partnership"
+            "youtube": {"title": title[:100], "categoryId": youtube_category(project),
                         "type": "short", "privacy": "public", "madeForKids": False},
             "instagram": {"type": "reel", "shouldShareToFeed": True},
         }
@@ -206,7 +206,7 @@ class Postiz:
                 "__type": identifier, "title": title[:90], "privacy_level": "PUBLIC_TO_EVERYONE",
                 "duet": False, "stitch": False, "comment": True, "autoAddMusic": "no",
                 # Paid campaign clips are branded content under TikTok's rules.
-                "brand_content_toggle": True, "brand_organic_toggle": False,
+                "brand_content_toggle": paid(project), "brand_organic_toggle": False,
                 "video_made_with_ai": False, "content_posting_method": "DIRECT_POST",
             }
         if platform == "youtube":
@@ -275,9 +275,20 @@ def channel_ids(project) -> dict:
     return {p: section.get(p, "").strip() for p in PLATFORMS if section.get(p, "").strip()}
 
 
+def paid(project) -> bool:
+    """[campaign] paid = false is for the account's own posts (no campaign):
+    no #ad, no TikTok "Paid partnership", no links to submit."""
+    return bool(project.section("campaign").get("paid", True))
+
+
+def youtube_category(project) -> str:
+    return str(publisher_settings(project).get("youtube_category", YOUTUBE_GAMING_CATEGORY))
+
+
 def hashtags(project) -> list[str]:
     campaign = project.section("campaign")
-    tags = ["#ad", *campaign.get("required_tags", []), *campaign.get("niche_tags", [])]
+    tags = ["#ad"] if paid(project) else []
+    tags += [*campaign.get("required_tags", []), *campaign.get("niche_tags", [])]
     seen, out = set(), []
     for tag in tags:
         tag = tag if tag.startswith("#") else f"#{tag}"
@@ -296,7 +307,7 @@ def default_caption(clip: dict, project) -> str:
 
 def with_required_tags(caption: str, project) -> str:
     """Campaigns reject posts without #ad and their own tags, so never drop them."""
-    required = ["#ad", *project.section("campaign").get("required_tags", [])]
+    required = (["#ad"] if paid(project) else []) + project.section("campaign").get("required_tags", [])
     missing = [t for t in required if t.lower() not in caption.lower().split()]
     return f"{caption} {' '.join(missing)}".strip() if missing else caption
 
@@ -411,8 +422,9 @@ def export(project) -> list[dict]:
         (folder / "caption.txt").write_text(
             f"CAPTION (TikTok, Instagram, YouTube description):\n{caption}\n\n"
             f"YOUTUBE TITLE:\n{title[:90]} #Shorts\n\n"
-            "TikTok: turn on 'Content disclosure > Paid partnership'.\n"
-            "Submit each link to Content Rewards within 30 minutes of posting.\n",
+            + ("TikTok: turn on 'Content disclosure > Paid partnership'.\n"
+               "Submit each link to Content Rewards within 30 minutes of posting.\n"
+               if paid(project) else ""),
             encoding="utf-8",
         )
         clip["status"] = "exported"
@@ -443,6 +455,8 @@ def _post_ids(clip: dict) -> list[str]:
 def live_links(project, since: timedelta | None = None, unsubmitted_only: bool = False) -> list[dict]:
     """Posts that went live recently, with minutes left to submit them."""
     window = int(publisher_settings(project).get("submit_within_minutes", 30))
+    if not paid(project):
+        return []  # not a campaign: nothing to submit
     clips = project.load_clips()
     clip_of = {pid: c for c in clips for pid in _post_ids(c)}
     if not clip_of:
