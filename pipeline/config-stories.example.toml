@@ -13,6 +13,8 @@ paid = false
 required_tags = []
 niche_tags = ["#redditstories", "#reddit", "#storytime", "#minecraftparkour", "#fyp"]
 cta = "Who was wrong here? 👇"
+# The gameplay's creator asks to be credited in the description.
+credit = "Gameplay: Orbital - No Copyright Gameplay"
 
 [story]
 # Days of clips made per `make` run. Each day: Part 1 + Part 2 of one story,
@@ -34,7 +36,7 @@ part2_line = "Follow for part 2."
 hook_label = "Part {part}"
 # Gameplay under the story: a folder of videos, or links downloaded once.
 background_folder = ""
-background_urls = []
+background_urls = ["https://www.youtube.com/watch?v=-lVgihPljuI"]
 # Caption height, as a fraction of the screen from the top.
 caption_height = 0.5
 

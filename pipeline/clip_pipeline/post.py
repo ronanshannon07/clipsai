@@ -301,7 +301,9 @@ def hashtags(project) -> list[str]:
 def default_caption(clip: dict, project) -> str:
     # [campaign] cta: a short question that invites comments, e.g. "Rate it 1-10".
     cta = project.section("campaign").get("cta", "").strip()
-    text = "\n\n".join(part for part in (clip.get("hook", "").strip(), cta) if part)
+    # [campaign] credit: e.g. who made the gameplay footage, when they ask for it.
+    credit = project.section("campaign").get("credit", "").strip()
+    text = "\n\n".join(part for part in (clip.get("hook", "").strip(), cta, credit) if part)
     return f"{text}\n\n{' '.join(hashtags(project))}".strip()
 
 
