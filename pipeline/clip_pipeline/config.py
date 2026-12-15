@@ -45,11 +45,11 @@ class Project:
     def load_clips(self) -> list:
         if not self.state_file.exists():
             return []
-        return json.loads(self.state_file.read_text())
+        return json.loads(self.state_file.read_text(encoding="utf-8"))
 
     def save_clips(self, clips: list) -> None:
         tmp = self.state_file.with_suffix(".tmp")
-        tmp.write_text(json.dumps(clips, indent=2))
+        tmp.write_text(json.dumps(clips, indent=2), encoding="utf-8")
         tmp.replace(self.state_file)
 
 
