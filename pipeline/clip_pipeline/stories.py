@@ -126,7 +126,7 @@ def split_parts(text: str, words_per_part: int, parts: int) -> list[str]:
 
 # ---------------------------------------------------------------- voice
 
-def narrate(text: str, out: Path, settings: dict) -> list[dict]:
+def narrate(text: str, out: Path, settings: dict, rate: str | None = None) -> list[dict]:
     """Read text aloud into out (mp3). Returns the spoken words with times."""
     import edge_tts
 
@@ -134,7 +134,7 @@ def narrate(text: str, out: Path, settings: dict) -> list[dict]:
         words = []
         talk = edge_tts.Communicate(
             text, settings.get("voice", "en-US-AndrewMultilingualNeural"),
-            rate=settings.get("voice_rate", "+0%"), boundary="WordBoundary")
+            rate=rate or settings.get("voice_rate", "+0%"), boundary="WordBoundary")
         with open(out, "wb") as f:
             async for chunk in talk.stream():
                 if chunk["type"] == "audio":
@@ -199,12 +199,36 @@ def _part_text(story: dict, part: int, of: int, piece: str, settings: dict) -> s
     return f"Part {part}. {piece}"
 
 
+def _rate(text: str) -> int:
+    return int(text.strip().rstrip("%") or 0)
+
+
+def fit_length(clip: dict, audio: Path, settings: dict) -> None:
+    """Read slower or faster (within [story] max_speed_change percent) so the
+    clip lands between [story] min_seconds and max_seconds. TikTok pays
+    creators only for videos over a minute, so the default is 61-70s."""
+    low = float(settings.get("min_seconds", 61))
+    high = float(settings.get("max_seconds", 70))
+    limit = int(settings.get("max_speed_change", 12))
+    length = _length(audio) + 0.6
+    clip["fitted"] = True
+    if low <= length <= high:
+        return
+    target = low + 1 if length < low else high - 1
+    base = _rate(settings.get("voice_rate", "+0%"))
+    change = max(-limit, min(limit, round((length / target - 1) * 100)))
+    clip["words"] = narrate(clip["narration"], audio, settings, rate=f"{base + change:+d}%")
+    clip["voice_rate"] = f"{base + change:+d}%"
+
+
 def build(clip: dict, project) -> None:
     """Make the narration (once) for a story clip and set its words and length."""
     settings = project.section("story")
     audio = project.clips_dir / f"{clip['id']}.mp3"
     if not audio.exists() or not clip.get("words"):
         clip["words"] = narrate(clip["narration"], audio, settings)
+    if not clip.get("fitted"):
+        fit_length(clip, audio, settings)
     clip["audio"] = str(audio)
     clip["start"], clip["end"] = 0.0, round(_length(audio) + 0.6, 2)
     if clip["part"] == 1:
@@ -217,6 +241,8 @@ def build(clip: dict, project) -> None:
 def render(clip: dict, project) -> Path:
     """(Re)build a story clip: gameplay + narration + captions + title card."""
     settings = project.section("story")
+    if not clip.get("fitted"):
+        build(clip, project)  # clips made before the length fitting existed
     cap = {**project.section("captions"), "hook_seconds": clip.get("hook_seconds", 3.5)}
     duration = clip["end"] - clip["start"]
     background = Path(clip["background"])

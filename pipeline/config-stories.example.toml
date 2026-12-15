@@ -39,6 +39,11 @@ background_folder = ""
 background_urls = ["https://www.youtube.com/watch?v=-lVgihPljuI"]
 # Caption height, as a fraction of the screen from the top.
 caption_height = 0.5
+# Each clip is read a little slower or faster (at most max_speed_change %)
+# to land between these lengths. TikTok only pays for videos over a minute.
+min_seconds = 61
+max_seconds = 70
+max_speed_change = 12
 
 [captions]
 enabled = true
