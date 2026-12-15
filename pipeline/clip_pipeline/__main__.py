@@ -19,12 +19,14 @@ from datetime import timedelta
 from . import config, fetch, moments, post, render, review
 
 DEFAULT_HOOKS = [
-    "{streamer} couldn't believe this",
-    "{streamer} actually lost it here",
-    "Wait for it...",
-    "{streamer} went CRAZY",
-    "Nobody expected this",
-    "This is why we watch {streamer}",
+    "{streamer} was NOT ready for this",
+    "Rate {streamer}'s reaction 1-10",
+    "{streamer}'s chat went insane",
+    "How did {streamer} pull this off?",
+    "The moment {streamer} lost it",
+    "{streamer} did NOT see this coming",
+    "POV: you're in {streamer}'s lobby",
+    "This is peak {streamer}",
 ]
 
 

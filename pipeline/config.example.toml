@@ -12,6 +12,8 @@ name = "Jynxzi Fortnite Chapter 8 stream (Dec 11)"
 required_tags = ["#PostMalone", "#Jynxzi"]
 # Extra tags that help the clip reach the right viewers.
 niche_tags = ["#Fortnite", "#gaming", "#fyp"]
+# A short line under the hook that invites comments (comments help reach).
+cta = "Rate it 1-10 👇"
 
 [source]
 # Use ONE of these. The campaign's own footage (the link under "Reference
@@ -59,7 +61,10 @@ enabled = true
 model = "small"
 words_per_line = 3
 # The hook text shown at the top for the first seconds.
-hook_seconds = 3.5
+hook_seconds = 5
+# Hook lines, used in turn. {streamer} becomes the streamer's name.
+# Leave out to use the built-in list.
+# hooks = ["{streamer} was NOT ready for this", "Rate {streamer}'s reaction 1-10"]
 # Hook text: "upper" makes it CAPITALS, "keep" leaves it as typed.
 hook_case = "upper"
 # "outline": white text with a black outline. Anything else: black on a white box.

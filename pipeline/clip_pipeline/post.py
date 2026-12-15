@@ -288,7 +288,10 @@ def hashtags(project) -> list[str]:
 
 
 def default_caption(clip: dict, project) -> str:
-    return f"{clip.get('hook', '').strip()}\n\n{' '.join(hashtags(project))}".strip()
+    # [campaign] cta: a short question that invites comments, e.g. "Rate it 1-10".
+    cta = project.section("campaign").get("cta", "").strip()
+    text = "\n\n".join(part for part in (clip.get("hook", "").strip(), cta) if part)
+    return f"{text}\n\n{' '.join(hashtags(project))}".strip()
 
 
 def with_required_tags(caption: str, project) -> str:
