@@ -31,10 +31,14 @@ end_at = "03:56:40"     # 8pm ET cutoff (VOD started 4:03pm ET); 0 = to the end
 max_clips = 15
 min_length = 20     # seconds
 max_length = 45     # seconds
-# Seconds of build-up before the loudest moment.
-lead_in = 18
+# Seconds of build-up before the loudest moment. Keep it short: viewers
+# swipe away after about 5 seconds, so the reaction must come early.
+lead_in = 7
 # Seconds after the loudest moment.
 follow_through = 8
+# Seconds of the loudest moment shown first, before the build-up (a "cold
+# open"), so the payoff is on screen in the first second. 0 turns it off.
+cold_open = 1.5
 # Also use ClipsAI to find talking segments (slow without a GPU).
 use_clipsai = false
 
