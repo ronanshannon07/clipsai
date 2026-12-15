@@ -133,8 +133,8 @@ def narrate(text: str, out: Path, settings: dict) -> list[dict]:
     async def run():
         words = []
         talk = edge_tts.Communicate(
-            text, settings.get("voice", "en-US-ChristopherNeural"),
-            rate=settings.get("voice_rate", "+15%"), boundary="WordBoundary")
+            text, settings.get("voice", "en-US-AndrewMultilingualNeural"),
+            rate=settings.get("voice_rate", "+0%"), boundary="WordBoundary")
         with open(out, "wb") as f:
             async for chunk in talk.stream():
                 if chunk["type"] == "audio":

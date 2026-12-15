@@ -19,7 +19,7 @@ credit = "Gameplay: Orbital - No Copyright Gameplay"
 [story]
 # Days of clips made per `make` run. Each day: Part 1 + Part 2 of one story,
 # then Part 1 of another story that never gets a Part 2.
-days = 3
+days = 7
 use_reddit = true
 subreddits = ["AmItheAsshole", "AITAH", "tifu", "pettyrevenge", "MaliciousCompliance", "confession"]
 # Top posts of the past "week", "month" or "year".
@@ -30,8 +30,8 @@ folder = "stories"
 words_per_part = 170
 # Free Microsoft voices, e.g. en-US-ChristopherNeural, en-US-GuyNeural,
 # en-US-JennyNeural, en-US-AriaNeural. Speed as "+15%".
-voice = "en-US-ChristopherNeural"
-voice_rate = "+15%"
+voice = "en-US-AndrewMultilingualNeural"
+voice_rate = "+0%"
 part2_line = "Follow for part 2."
 hook_label = "Part {part}"
 # Gameplay under the story: a folder of videos, or links downloaded once.
