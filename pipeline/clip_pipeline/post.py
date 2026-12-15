@@ -383,12 +383,14 @@ def schedule(project, dry_run: bool = False) -> list[dict]:
 
 
 def within_daily_caps(project, clips: list, clip: dict, slot: datetime, channels: dict) -> dict:
-    """Leave out platforms that already have their daily maximum on the slot's day.
+    """Leave out platforms that already have their maximum in the 24 hours
+    before the slot.
 
-    Buffer allows at most 2 YouTube posts a day, so by default YouTube gets the
-    first two slots of each day and TikTok/Instagram get every slot."""
+    Buffer allows at most 2 YouTube posts in any 24 hours (a rolling window,
+    not a calendar day), so YouTube skips a slot when two of its posts are less
+    than a day (plus a margin) before it. TikTok/Instagram get every slot."""
     caps = publisher_settings(project).get("daily_caps", {"youtube": 2})
-    day = slot.date()
+    window = timedelta(hours=24, minutes=15)
     targets = {}
     for platform, channel in channels.items():
         cap = caps.get(platform)
@@ -399,7 +401,7 @@ def within_daily_caps(project, clips: list, clip: dict, slot: datetime, channels
             1 for c in clips
             if c is not clip and platform in c.get("posted_to", {})
             and (c.get("scheduled_for") or c.get("pending_slot"))
-            and datetime.fromisoformat(c.get("scheduled_for") or c["pending_slot"]).date() == day
+            and abs(datetime.fromisoformat(c.get("scheduled_for") or c["pending_slot"]) - slot) < window
         )
         if used < int(cap):
             targets[platform] = channel
