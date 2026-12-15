@@ -1,14 +1,16 @@
-"""Get the stream footage: from the campaign's footage folder, or a Twitch VOD.
+"""Get the stream footage: from the campaign's footage folder, or a Twitch VOD,
+or record a TikTok LIVE into the footage folder while it happens.
 
 Campaigns only pay for clips from set parts of a stream, so each stream has
 an allowed window (start_at / end_at). Moments are only looked for inside it.
 """
 import shutil
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
 SAFETY_MARGIN = 5.0  # seconds kept clear of the edges of a downloaded window
-VIDEO_SUFFIXES = {".mp4", ".mkv", ".mov", ".webm", ".ts"}
+VIDEO_SUFFIXES = {".mp4", ".mkv", ".mov", ".webm", ".ts", ".flv"}
 
 
 @dataclass
@@ -99,3 +101,33 @@ def download_vod(url: str, out_dir: Path, start: float, end: float) -> Path:
     if not path.exists():
         raise SystemExit(f"Download finished but {path} is missing.")
     return path
+
+
+def record_live(url: str, out_dir: Path, poll_seconds: int = 120) -> None:
+    """Wait for the streamer to go live, record the whole LIVE, then wait for
+    the next one. Runs until stopped (Ctrl+C). Each LIVE becomes its own file
+    in out_dir; a file only gets its real name (not .part) once the LIVE ends,
+    so `make` never reads a recording that is still running."""
+    import yt_dlp
+
+    if not shutil.which("ffmpeg"):
+        raise SystemExit("ffmpeg is not installed (see SETUP.md).")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    options = {
+        "format": "bv*+ba/b",
+        "format_sort": ["res:1080"],
+        # epoch = when the LIVE was found, so every LIVE gets a new file.
+        "outtmpl": str(out_dir / "live-%(epoch>%Y%m%d-%H%M)s.%(ext)s"),
+        "noplaylist": True,
+        # Not live yet: check again every poll_seconds instead of failing.
+        "wait_for_video": (poll_seconds, poll_seconds),
+    }
+    while True:
+        try:
+            with yt_dlp.YoutubeDL(options) as ydl:
+                ydl.download([url])
+            print("LIVE ended. Waiting for the next one ...")
+        except yt_dlp.utils.DownloadError as error:
+            # A dropped connection mid-LIVE: start a new file and carry on.
+            print(f"Recording stopped ({error}). Trying again in {poll_seconds}s ...")
+        time.sleep(poll_seconds)

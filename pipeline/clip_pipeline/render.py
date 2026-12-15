@@ -35,7 +35,12 @@ def layout_filter(layout: dict) -> tuple[str, int]:
             f"[bg][fg]overlay=(W-w)/2:(H-h)/2-60[base]"
         )
         return graph, int(H * 0.73)
-    raise SystemExit(f'Unknown layout style "{style}". Use "split" or "blur".')
+    if style == "fill":
+        # Footage that is already vertical (a TikTok LIVE): fill the frame.
+        graph = (f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,"
+                 f"crop={W}:{H},setsar=1[base]")
+        return graph, int(H * 0.68)
+    raise SystemExit(f'Unknown layout style "{style}". Use "split", "blur" or "fill".')
 
 
 def cold_open(clip: dict, find: dict) -> tuple[str, float]:

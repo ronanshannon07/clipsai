@@ -4,6 +4,8 @@
              (with a [story] section: narrated story clips over gameplay;
              with a [bubble] section: bubble wrap clips)
   rerender   rebuild not-yet-scheduled clips with the current caption settings
+  record     wait for the [source] live_url streamer to go LIVE and record
+             every LIVE into the footage folder (keep it running)
   frame      save a still with a grid, to set the facecam position
   review     open the review page to approve or reject clips
   channels   list your Buffer/Postiz channels and their IDs
@@ -17,6 +19,7 @@ import argparse
 import json
 import time
 from datetime import timedelta
+from pathlib import Path
 
 from . import config, fetch, moments, post, render, review
 
@@ -88,7 +91,7 @@ def duration(text: str) -> timedelta:
 def main():
     parser = argparse.ArgumentParser(prog="clip_pipeline", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["make", "rerender", "frame", "review", "channels", "schedule", "links"])
+    parser.add_argument("command", choices=["make", "record", "rerender", "frame", "review", "channels", "schedule", "links"])
     parser.add_argument("--config", default="config.toml")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--watch", action="store_true")
@@ -100,6 +103,15 @@ def main():
 
     if args.command == "make":
         make(project)
+    elif args.command == "record":
+        source = project.section("source")
+        if not source.get("live_url") or not source.get("footage_folder"):
+            raise SystemExit("record needs live_url and footage_folder in [source].")
+        folder = Path(source["footage_folder"]).expanduser()
+        if not folder.is_absolute():
+            folder = project.root / folder
+        print(f"Watching {source['live_url']} (Ctrl+C to stop) ...")
+        fetch.record_live(source["live_url"], folder)
     elif args.command == "rerender":
         clips = project.load_clips()
         for clip in clips:

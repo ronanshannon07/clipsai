@@ -1,0 +1,75 @@
+# BENZI'S CLIPS (Content Rewards) "Clip my Tiktok live stream & get paid".
+# Campaign f4f307ac-9a7d-4bb5-ab8d-ad96edf82db0, $1/1K views, TikTok only.
+# Rules: clips ONLY from Benzi's TikTok LIVEs (never videos on the page),
+# tag @benzi_2.0 in every post, 9:16, strong hook in the first 1-2 seconds,
+# captions on screen, clear quality, organic views only.
+# Benzi is LIVE most days 4AM-11AM New York time (09:00-16:00 Dublin), and
+# TikTok keeps no public replay, so `record` must be running while she's live:
+#   python -m clip_pipeline record --config config-benzi.toml
+# Then, after a LIVE ends:
+#   python -m clip_pipeline make --config config-benzi.toml
+
+[campaign]
+streamer = "Benzi"
+key = "benzi"
+name = "Benzi TikTok LIVE clips"
+paid = true
+required_tags = ["@benzi_2.0"]
+niche_tags = ["#benzi", "#tiktoklive", "#fyp"]
+cta = "Rate it 1-10 👇"
+
+[source]
+live_url = "https://www.tiktok.com/@benzi_2.0/live"
+# `record` saves each LIVE here; `make` reads them from here.
+footage_folder = "footage/benzi"
+start_at = 0
+end_at = 0
+
+[find]
+max_clips = 12
+min_length = 15
+max_length = 35
+lead_in = 6
+follow_through = 6
+# Show the payoff first so the hook lands in the first second.
+cold_open = 1.5
+use_clipsai = false
+
+[layout]
+# A TikTok LIVE is already vertical: fill the frame.
+style = "fill"
+
+[captions]
+enabled = true
+model = "small"
+words_per_line = 3
+hook_seconds = 4
+hooks = [
+  "{streamer} was NOT ready for this",
+  "{streamer}'s chat went crazy",
+  "Wait for {streamer}'s reaction",
+  "{streamer} said WHAT on live?!",
+  "This is why you watch {streamer}'s lives",
+  "{streamer} could NOT stop laughing",
+  "Nobody expected this on {streamer}'s live",
+  "{streamer} lost it on live",
+]
+hook_case = "upper"
+hook_style = "outline"
+profanity = "mask"
+
+[publisher]
+service = "buffer"
+timezone = "Europe/Dublin"
+# After the LIVE (09:00-16:00 Dublin), at US afternoon/evening times:
+# 18:00 / 21:00 / 00:00 Dublin = 1pm / 4pm / 7pm New York.
+post_times = ["18:00", "21:00", "00:00"]
+# The general TikTok page's 10 Buffer slots are shared with other campaigns.
+max_queued = 6
+submit_within_minutes = 30
+
+[buffer]
+# The general TikTok page is on its own free Buffer account: its key goes in
+# the BUFFER_API_KEY_GENERAL setting.
+api_key_setting = "BUFFER_API_KEY_GENERAL"
+tiktok = ""

@@ -297,7 +297,8 @@ def hashtags(project) -> list[str]:
     tags = ad_tag(project) + [*campaign.get("required_tags", []), *campaign.get("niche_tags", [])]
     seen, out = set(), []
     for tag in tags:
-        tag = tag if tag.startswith("#") else f"#{tag}"
+        # "@name" is a mention (some campaigns require one), not a hashtag.
+        tag = tag if tag.startswith(("#", "@")) else f"#{tag}"
         if tag.lower() not in seen:
             seen.add(tag.lower())
             out.append(tag)
