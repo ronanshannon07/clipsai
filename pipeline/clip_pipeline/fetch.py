@@ -77,8 +77,10 @@ def download_vod(url: str, out_dir: Path, start: float, end: float) -> Path:
 
     suffix = f"-{int(start)}-{int(end)}" if (start or end) else ""
     options = {
-        # 1080p is plenty for 9:16 output and keeps files smaller.
-        "format": "bv*[height<=1080]+ba/b[height<=1080]/b",
+        # 1080p is plenty for 9:16 output and keeps files smaller. "res" sorts by
+        # the shorter side, so a vertical 1080x1920 video counts as 1080p too.
+        "format": "bv*+ba/b",
+        "format_sort": ["res:1080"],
         "outtmpl": str(out_dir / f"%(id)s{suffix}.%(ext)s"),
         "merge_output_format": "mp4",
         "noplaylist": True,
